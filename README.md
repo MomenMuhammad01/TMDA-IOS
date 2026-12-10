@@ -24,6 +24,7 @@ I originally built [TMDA in Flutter](https://github.com/Bit-Camp-IO/TMDA-Flutter
   <a href="#features">Features</a> &nbsp;·&nbsp;
   <a href="#tech-stack">Tech Stack</a> &nbsp;·&nbsp;
   <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
+  <a href="#testing">Testing</a> &nbsp;·&nbsp;
   <a href="#getting-started">Getting Started</a>
 </p>
 
@@ -39,6 +40,10 @@ I originally built [TMDA in Flutter](https://github.com/Bit-Camp-IO/TMDA-Flutter
 <p align="center"><sub>Movies &nbsp;·&nbsp; Movie Details &nbsp;·&nbsp; Search &nbsp;·&nbsp; Arabic / RTL</sub></p>
 
 ## Features
+
+<p align="center">
+  <img src="showcase/features.svg" width="100%" alt="Discover, explore, save and localize">
+</p>
 
 | Feature | Description |
 | --- | --- |
@@ -108,57 +113,104 @@ TMDA/
 └── SharedUI/
 ```
 
-### State, networking and performance
+### Engineering highlights
 
-- **State and navigation:** Observable models manage session, browsing, search and watchlist workflows. Each tab has its own navigation stack; typed routes identify movies, TV shows, seasons, episodes and people.
-- **Networking:** A typed client builds requests and decodes responses, while repositories map remote payloads to application models. Public catalog requests use HTTP caching; authenticated requests use a separate ephemeral session with caching and cookies disabled.
-- **Concurrency:** Search uses a 300 ms debounce. Pagination and detail loaders handle cancellation and prevent outdated results from replacing newer state. Failed page loads retain existing items.
-- **Artwork:** An actor-based image store coalesces concurrent requests, downscales images using ImageIO and maintains bounded decoded-image and HTTP caches.
-- **Sessions:** Registered session IDs are stored in Keychain. Guest tokens remain in memory; passwords are cleared after submission. Account restoration validates the current session, and expired sessions clear private watchlist state.
-- **Localization:** String Catalogs handle UI copy, while the selected locale controls layout direction, formatting and TMDB request language. Missing Arabic overviews, biographies or trailers can fall back to English without replacing available Arabic titles.
+- **[State and navigation](TMDA/App/ContentView.swift):** Observable models manage session, browsing, search and watchlist workflows. Each tab has its own navigation stack; typed routes identify movies, TV shows, seasons, episodes and people.
+- **[Networking](TMDA/Core/Networking/AppClient.swift):** A typed client builds requests and decodes responses, while repositories map remote payloads to application models. Public catalog requests use HTTP caching; authenticated requests use a separate ephemeral session with caching and cookies disabled.
+- **[Concurrency](TMDA/Features/Search/ViewModels/SearchModel.swift):** Search uses a 300 ms debounce. Pagination and detail loaders handle cancellation and prevent outdated results from replacing newer state. Failed page loads retain existing items.
+- **[Artwork](TMDA/Core/Artwork/ArtworkStore.swift):** An actor-based image store coalesces concurrent requests, downscales images using ImageIO and maintains bounded decoded-image and HTTP caches.
+- **[Sessions](TMDA/Features/Auth/ViewModels/SessionModel.swift):** Registered session IDs are stored in Keychain. Guest tokens remain in memory; passwords are cleared after submission. Account restoration validates the current session, and expired sessions clear private watchlist state.
+- **[Localization](TMDA/Core/Localization/AppLanguage.swift):** String Catalogs handle UI copy, while the selected locale controls layout direction, formatting and TMDB request language. Missing Arabic overviews, biographies or trailers can fall back to English without replacing available Arabic titles.
 - **Dependencies:** The app uses Apple frameworks for its main functionality; YouTubePlayerKit is the external package used for embedded playback.
 
 The repository contracts and injectable transport also make networking and session logic testable without running the live service.
 
 ## Testing
 
-The project includes **17 Swift Testing unit tests** covering request encoding, authentication and session restoration, watchlist state, catalog mapping, localization, pagination, image configuration and error handling.
+<p align="center">
+  <img src="showcase/testing.svg" width="100%" alt="17 unit tests across 7 suites: Account 5, Catalog 4, Session 3, Pagination 2, Artwork 1, Localization 1, Networking 1">
+</p>
 
-The tests use recorded responses and in-memory session storage. They do not require a real TMDB account or token.
+The [unit test target](Tests/Unit) uses Swift Testing with injected transports and in-memory session vaults. Tests run against controlled responses rather than live TMDB services, so no API token or TMDB account is required for the test suite. Swift Package Manager may need network access to resolve dependencies on the first build.
 
-Run the shared **TMDA** scheme's Test action in Xcode, or use:
+### What's tested
+
+| Suite | Tests | Focus |
+| --- | ---: | --- |
+| [Account repository](Tests/Unit/Account/AccountRepositoryTests.swift) | 5 | Sign-in requests, rejected credentials, session rollback, guest expiry and API errors. |
+| [Catalog repository](Tests/Unit/Catalog/CatalogRepositoryTests.swift) | 4 | Response mapping, request encoding, refresh cache policy and Arabic content fallback. |
+| [Session model](Tests/Unit/Auth/SessionModelTests.swift) | 3 | Guest access, invalid session restoration and clearing watchlist state. |
+| [Pagination](Tests/Unit/Loading/PagedModelTests.swift) | 2 | Failed-page retry, deduplication and discarding late responses. |
+| [Artwork](Tests/Unit/Artwork/ImageConfigurationTests.swift) | 1 | Trusted artwork host and path validation. |
+| [Localization](Tests/Unit/Localization/LocalizationTests.swift) | 1 | Arabic strings, layout direction and plural forms. |
+| [Networking](Tests/Unit/Networking/AppClientTests.swift) | 1 | Reusable client requests without TMDB authorization. |
+
+### Run the tests
+
+**Xcode:** Open `TMDA.xcodeproj`, select the shared **TMDA** scheme and an iOS simulator, then choose **Product → Test** (⌘U).
+
+**Terminal:** List the available destinations first:
+
+```sh
+xcodebuild -project TMDA.xcodeproj -scheme TMDA -showdestinations
+```
+
+Copy the ID of an available iOS simulator into the following command:
 
 ```sh
 xcodebuild -project TMDA.xcodeproj -scheme TMDA \
-  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
+  -destination 'platform=iOS Simulator,id=YOUR_SIMULATOR_ID' \
   -parallel-testing-enabled NO test
 ```
 
-Replace the simulator name with an installed iOS 27+ simulator.
-
 ## Getting Started
 
-**Requirements:** Xcode 27 or later and a [TMDB API Read Access Token](https://developer.themoviedb.org/docs/getting-started).
+<p align="center">
+  <img src="showcase/setup.svg" width="100%" alt="Clone the source, configure your TMDB token, and run in Xcode">
+</p>
 
-1. Clone the project.
+### Prerequisites
 
-   ```sh
-   git clone https://github.com/MomenMuhammad01/TMDA-IOS.git
-   cd TMDA-IOS
-   ```
+- Xcode 27 or later with an iOS 27+ simulator or device.
+- A TMDB account and your own [API Read Access Token](https://developer.themoviedb.org/docs/getting-started) for live catalog data.
 
-2. Create your local configuration.
+### 1. Clone the repository
 
-   ```sh
-   cp Config/TMDB.example.xcconfig Config/TMDB.xcconfig
-   git check-ignore -v Config/TMDB.xcconfig
-   ```
+```sh
+git clone https://github.com/MomenMuhammad01/TMDA-IOS.git
+cd TMDA-IOS
+```
 
-3. Set `TMDB_READ_TOKEN` in `Config/TMDB.xcconfig` to your TMDB **API Read Access Token**, not the v3 API key. This configuration is ignored by Git.
+### 2. Configure TMDB
 
-4. Open `TMDA.xcodeproj`, resolve Swift packages, select the **TMDA** scheme and run on a compatible simulator. For a physical device, configure your signing team and bundle identifier.
+Open [TMDB API settings](https://www.themoviedb.org/settings/api) and copy your **API Read Access Token** (Bearer token), not the v3 API key.
 
-A TMDB account is optional for discovery and search, but required for a personal watchlist.
+Create the local configuration from the included template:
+
+```sh
+cp Config/TMDB.example.xcconfig Config/TMDB.xcconfig
+git check-ignore -v Config/TMDB.xcconfig
+```
+
+Edit `Config/TMDB.xcconfig` and replace the placeholder with your token:
+
+```xcconfig
+TMDB_READ_TOKEN = YOUR_TMDB_READ_ACCESS_TOKEN
+```
+
+> `Config/TMDB.xcconfig` is excluded by Git. Never commit a real token or distribute a build containing a credential you intend to keep private. The app reads this value from its build configuration.
+
+### 3. Build and run
+
+```sh
+open TMDA.xcodeproj
+```
+
+Allow Xcode to resolve Swift packages, select the shared **TMDA** scheme and an iOS 27+ simulator, then choose **Product → Run** (⌘R).
+
+For a physical device, set your signing team and an appropriate bundle identifier under **Signing & Capabilities**.
+
+You can browse the catalog as a guest. Sign in with a TMDB user account to manage your personal watchlist.
 
 ## Credits
 
