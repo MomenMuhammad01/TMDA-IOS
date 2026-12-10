@@ -16,7 +16,7 @@ struct CatalogRepositoryTests {
         let transport = RecordingTransport([
             .init(json: #"{"page":2,"total_pages":3,"results":[{"id":7,"name":null,"original_name":"An Original","poster_path":null}]}"#)
         ])
-        let repository = TMDBCatalogRepository(remote: TMDBCatalogRemoteDataSource(client: transport.makeClient()))
+        let repository = TMDBSearchRepository(client: transport.makeClient())
 
         let result = try await repository.search("ليل + يوم", kind: .tv, page: 2, language: .arabic)
         let calls = await transport.calls
@@ -37,7 +37,7 @@ struct CatalogRepositoryTests {
     @Test func shelfRefreshBypassesTheHTTPCache() async throws {
         let page = RecordingTransport.Response(json: #"{"page":1,"total_pages":1,"results":[]}"#)
         let transport = RecordingTransport([page, page])
-        let repository = TMDBCatalogRepository(remote: TMDBCatalogRemoteDataSource(client: transport.makeClient()))
+        let repository = TMDBMovieRepository(client: transport.makeClient())
 
         _ = try await repository.shelf(.nowPlaying, page: 1, language: .arabic, refresh: false)
         _ = try await repository.shelf(.nowPlaying, page: 1, language: .arabic, refresh: true)
@@ -53,13 +53,25 @@ struct CatalogRepositoryTests {
             .init(json: #"{"id":8,"title":"فيلم","overview":"","videos":{"results":[]}}"#),
             .init(json: #"{"id":8,"title":"Film","overview":"English overview","videos":{"results":[{"site":"YouTube","key":"abc_123","type":"Trailer","official":true}]}}"#)
         ])
-        let details = try await TMDBCatalogRepository(remote: TMDBCatalogRemoteDataSource(client: transport.makeClient())).title(
-            MediaID(kind: .movie, value: 8), language: .arabic
-        )
+        let details = try await TMDBMovieRepository(client: transport.makeClient()).details(8, language: .arabic)
         let calls = await transport.calls
         #expect(details.item.title == "فيلم")
         #expect(details.item.overview == "English overview")
         #expect(details.trailer?.host == "www.youtube.com")
         #expect(calls[1].url?.query()?.contains("language=en-US") == true)
+    }
+
+    @Test func tvOwnsSeasonMetadataAndLocalizedEpisodeRuntime() async throws {
+        let transport = RecordingTransport([
+            .init(json: #"{"id":9,"name":"Series","episode_run_time":[47],"seasons":[{"id":11,"season_number":2}]}"#)
+        ])
+        let repository = TMDBTVRepository(client: transport.makeClient())
+
+        let details = try await repository.details(9, language: .english)
+
+        #expect(details.item.id == MediaID(kind: .tv, value: 9))
+        #expect(details.runtime == 47)
+        #expect(details.seasons.map(\.seasonNumber) == [2])
+        #expect(await transport.calls.first?.url?.path == "/3/tv/9")
     }
 }

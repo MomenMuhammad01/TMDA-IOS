@@ -8,7 +8,7 @@ struct PersonScreen: View {
 
     var body: some View {
         LoadPanel(model: model) { language in
-            try await services.catalog.person(id, language: language)
+            try await services.people.person(id, language: language)
         } content: { person in
             ScrollView {
                 VStack(alignment: .leading, spacing: 25) {

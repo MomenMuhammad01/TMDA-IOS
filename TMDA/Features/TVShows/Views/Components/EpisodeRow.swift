@@ -7,7 +7,7 @@ struct EpisodeRow: View {
     let episode: Episode
 
     var body: some View {
-        NavigationLink(value: CatalogRoute.episode(seriesID, seasonNumber, episode.episodeNumber)) {
+        NavigationLink(value: AppRoute.episode(seriesID, seasonNumber, episode.episodeNumber)) {
             HStack(alignment: .center, spacing: 12) {
                 Artwork(path: episode.stillPath, kind: .still)
                     .frame(width: 87, height: 54)

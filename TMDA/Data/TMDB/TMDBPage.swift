@@ -1,0 +1,15 @@
+import Foundation
+
+struct TMDBPage<Value: Decodable & Sendable>: Decodable, Sendable {
+    let page: Int
+    let results: [Value]
+    let totalPages: Int
+
+    func map<Item: Sendable>(_ transform: (Value) -> Item) -> Page<Item> {
+        Page(items: results.map(transform), number: page, total: totalPages)
+    }
+}
+
+struct Results<Value: Decodable & Sendable>: Decodable, Sendable {
+    let results: [Value]
+}

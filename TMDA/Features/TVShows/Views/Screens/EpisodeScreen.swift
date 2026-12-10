@@ -10,7 +10,7 @@ struct EpisodeScreen: View {
 
     var body: some View {
         LoadPanel(model: model) { language in
-            try await services.catalog.episode(seriesID: seriesID, season: season, number: number, language: language)
+            try await services.television.episode(seriesID: seriesID, season: season, number: number, language: language)
         } content: { episode in
             ScrollView {
                 VStack(alignment: .leading, spacing: 15) {

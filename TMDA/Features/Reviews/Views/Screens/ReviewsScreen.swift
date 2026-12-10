@@ -31,7 +31,7 @@ struct ReviewsScreen: View {
         .theaterScreen()
         .refreshable {
             await model.start { page in
-                try await services.catalog.reviews(id, page: page, language: language, refresh: true)
+                try await services.reviews.reviews(id, page: page, language: language, refresh: true)
             }
         }
         .task(id: language) {
@@ -45,6 +45,6 @@ struct ReviewsScreen: View {
     }
 
     private func fetch(_ page: Int) async throws -> Page<Review> {
-        try await services.catalog.reviews(id, page: page, language: language, refresh: false)
+        try await services.reviews.reviews(id, page: page, language: language, refresh: false)
     }
 }

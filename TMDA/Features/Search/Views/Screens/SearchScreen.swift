@@ -20,7 +20,7 @@ struct SearchScreen: View {
             .frame(maxWidth: Theater.maxWidth)
             .frame(maxWidth: .infinity)
             .paginated(by: model.results, enabled: model.activeScope == scope) { [scope] page in
-                try await model.fetch(scope, page: page, catalog: services.catalog)
+                try await model.fetch(scope, page: page, repository: services.search)
             }
         }
         .scrollIndicators(.hidden)
@@ -28,7 +28,7 @@ struct SearchScreen: View {
         .scrollDismissesKeyboard(.interactively)
         .theaterScreen()
         .task(id: scope) {
-            await model.search(scope, catalog: services.catalog)
+            await model.search(scope, repository: services.search)
         }
     }
 

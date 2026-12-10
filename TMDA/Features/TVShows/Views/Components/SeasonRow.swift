@@ -6,7 +6,7 @@ struct SeasonRow: View {
     let season: SeasonSummary
 
     var body: some View {
-        NavigationLink(value: CatalogRoute.season(seriesID, season.seasonNumber)) {
+        NavigationLink(value: AppRoute.season(seriesID, season.seasonNumber)) {
             HStack(alignment: .center, spacing: 13) {
                 Artwork(path: season.posterPath, kind: .poster)
                     .frame(width: 45, height: 64)

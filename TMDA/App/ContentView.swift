@@ -90,7 +90,7 @@ struct ContentView: View {
             Tab(value: .movies) {
                 NavigationStack {
                     MoviesScreen(isActive: canPlayFeatured(in: .movies))
-                        .catalogTabRoot()
+                        .appTabRoot()
                 }
             } label: {
                 tabLabel("Movies", symbol: "film")
@@ -98,7 +98,7 @@ struct ContentView: View {
             Tab(value: .television) {
                 NavigationStack {
                     TVShowsScreen(isActive: canPlayFeatured(in: .television))
-                        .catalogTabRoot()
+                        .appTabRoot()
                 }
             } label: {
                 tabLabel("TV Shows", symbol: "tv")
@@ -106,7 +106,7 @@ struct ContentView: View {
             Tab(value: .search) {
                 NavigationStack {
                     SearchScreen(query: $searchText)
-                        .catalogTabRoot()
+                        .appTabRoot()
                 }
             } label: {
                 tabLabel("Search", symbol: "magnifyingglass")
@@ -114,7 +114,7 @@ struct ContentView: View {
             Tab(value: .profile) {
                 NavigationStack {
                     AccountScreen(selectedLanguage: $language, appearance: $appearance)
-                        .catalogTabRoot()
+                        .appTabRoot()
                 }
             } label: {
                 tabLabel("Profile", symbol: "person.crop.circle")

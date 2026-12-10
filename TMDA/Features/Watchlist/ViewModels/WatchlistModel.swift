@@ -37,7 +37,7 @@ final class WatchlistModel {
     private(set) var session = UUID()
     private(set) var updating = Set<MediaID>()
     private(set) var changes: [MediaID: Change] = [:]
-    @ObservationIgnored private let repository: any AccountRepository
+    @ObservationIgnored private let repository: any WatchlistRepository
     @ObservationIgnored private var snapshots: [MediaKind: Snapshot] = [:]
     @ObservationIgnored private var targeted: [MediaID: Bool] = [:]
     @ObservationIgnored private var entries: [MediaID: WeakEntry] = [:]
@@ -51,7 +51,7 @@ final class WatchlistModel {
     // during automatic synchronization. Open libraries can still reach page 500.
     private let syncPageLimit: Int
 
-    init(repository: any AccountRepository, syncPageLimit: Int = 8) {
+    init(repository: any WatchlistRepository, syncPageLimit: Int = 8) {
         self.repository = repository
         self.syncPageLimit = syncPageLimit
     }

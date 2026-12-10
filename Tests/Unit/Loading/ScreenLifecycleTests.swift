@@ -57,15 +57,18 @@ extension ScreenLifecycleTests {
             },
             .init(json: #"{"page":1,"total_pages":2,"results":[{"id":3}]}"#)
         ])
-        let catalog = TMDBCatalogRepository(remote: TMDBCatalogRemoteDataSource(client: transport.makeClient()))
-        let model = BrowseModel()
-        await model.load([.upcoming], language: .english, catalog: catalog)
-        let pending = Task { await model.load([.popularMovies], language: .english, catalog: catalog) }
+        let repository = TMDBMovieRepository(client: transport.makeClient())
+        let load: BrowseModel<MovieShelf>.Fetch = { shelf, language, refresh in
+            try await repository.shelf(shelf, page: 1, language: language, refresh: refresh)
+        }
+        let model = BrowseModel<MovieShelf>()
+        await model.load([.upcoming], language: .english, fetch: load)
+        let pending = Task { await model.load([.popularMovies], language: .english, fetch: load) }
         for await _ in started.stream { break }
         pending.cancel()
         await pending.value
 
-        await model.load([.upcoming, .popularMovies], language: .english, catalog: catalog)
+        await model.load([.upcoming, .popularMovies], language: .english, fetch: load)
         if case .loaded(let page) = model.states[.upcoming] {
             #expect(page.items.first?.id.value == 1)
             #expect(page.next == 2)

@@ -3,23 +3,32 @@ import SwiftUI
 struct MoviesScreen: View {
     @Environment(AppServices.self) private var services
     @Environment(\.appLanguage) private var language
-    @State private var model = BrowseModel()
+    @State private var model = BrowseModel<MovieShelf>()
     @State private var featuredID: MediaID?
     let isActive: Bool
-    private let shelves: [Shelf] = [.nowPlaying, .upcoming, .popularMovies, .topMovies]
+    private let shelves = MovieShelf.allCases
+
+    private var fetchShelf: BrowseModel<MovieShelf>.Fetch {
+        let repository = services.movies
+        return { shelf, language, refresh in
+            try await repository.shelf(shelf, page: 1, language: language, refresh: refresh)
+        }
+    }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 28) {
                 ForEach(shelves) { shelf in
                     CatalogShelfSection(
-                        shelf: shelf,
+                        titleKey: shelf.titleKey,
+                        shelfID: shelf.rawValue,
+                        destination: { .movies(.shelf(shelf), $0) },
                         state: model.language == language ? model.states[shelf] ?? .loading : .loading,
                         featured: shelf == shelves.first,
                         featuredID: $featuredID,
                         isActive: isActive
                     ) {
-                        await model.retry(shelf, language: language, catalog: services.catalog)
+                        await model.retry(shelf, language: language, fetch: fetchShelf)
                     }
                 }
             }
@@ -31,10 +40,10 @@ struct MoviesScreen: View {
         .scrollIndicators(.hidden)
         .theaterScreen()
         .task(id: language) {
-            await model.load(shelves, language: language, catalog: services.catalog)
+            await model.load(shelves, language: language, fetch: fetchShelf)
         }
         .refreshable {
-            await model.load(shelves, language: language, catalog: services.catalog, refresh: true)
+            await model.load(shelves, language: language, fetch: fetchShelf, refresh: true)
         }
     }
 }

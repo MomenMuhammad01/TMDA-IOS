@@ -147,11 +147,11 @@ struct AccountScreen: View {
     private var watchlists: some View {
         VStack(alignment: .leading, spacing: 9) {
             SectionHeading(title: language.text("Your Watchlist"))
-            NavigationLink(value: CatalogRoute.watchlist(.movie)) {
+            NavigationLink(value: AppRoute.watchlist(.movie)) {
                 AccountMenuRow(key: "Movies Watchlist", symbol: "film")
             }
             .accessibilityIdentifier("movies-watchlist")
-            NavigationLink(value: CatalogRoute.watchlist(.tv)) {
+            NavigationLink(value: AppRoute.watchlist(.tv)) {
                 AccountMenuRow(key: "TV Watchlist", symbol: "tv")
             }
             .accessibilityIdentifier("tv-watchlist")
@@ -174,7 +174,7 @@ struct AccountScreen: View {
                 AccountMenuRow(key: "Appearance", symbol: "circle.lefthalf.filled", value: language.text(appearance.nameKey))
             }
             .accessibilityIdentifier("appearance")
-            NavigationLink(value: CatalogRoute.about) {
+            NavigationLink(value: AppRoute.about) {
                 AccountMenuRow(key: "About", symbol: "info.circle")
             }
             .accessibilityIdentifier("about")

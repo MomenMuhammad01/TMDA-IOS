@@ -11,7 +11,7 @@ struct SessionModelTests {
         let name = "TMDA.Unit." + UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        let model = SessionModel(repository: transport.makeAccountRepository(vault: TestVault()), defaults: defaults)
+        let model = transport.makeSessionModel(defaults: defaults)
 
         await model.continueAsGuest()
         if case .guest = model.phase {} else { Issue.record("Guest browsing is blocked") }
@@ -31,7 +31,7 @@ struct SessionModelTests {
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let vault = TestVault(initialValue: "expired-fixture")
-        let model = SessionModel(repository: transport.makeAccountRepository(vault: vault), defaults: defaults)
+        let model = transport.makeSessionModel(vault: vault, defaults: defaults)
 
         await model.restore()
         if case .guest = model.phase {} else { Issue.record("Expected guest after invalidation") }
@@ -51,7 +51,7 @@ struct SessionModelTests {
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let vault = TestVault(initialValue: "expired-fixture")
-        let session = SessionModel(repository: transport.makeAccountRepository(vault: vault), defaults: defaults)
+        let session = transport.makeSessionModel(vault: vault, defaults: defaults)
         let id = MediaID(kind: .movie, value: 7)
 
         await session.restore()

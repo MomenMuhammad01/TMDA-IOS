@@ -27,7 +27,23 @@ actor RecordingTransport: AppTransport {
     }
 
     @MainActor
-    func makeAccountRepository(vault: any SessionVault = TestVault()) -> TMDBAccountRepository {
-        TMDBAccountRepository(remote: TMDBAccountRemoteDataSource(client: makeClient()), vault: vault)
+    func makeAuthRepository(vault: any SessionVault = TestVault()) -> TMDBAuthRepository {
+        let client = makeClient()
+        return TMDBAuthRepository(
+            client: client,
+            accounts: TMDBAccountRepository(client: client),
+            vault: vault
+        )
+    }
+
+    @MainActor
+    func makeSessionModel(vault: any SessionVault = TestVault(), defaults: UserDefaults) -> SessionModel {
+        let client = makeClient()
+        return SessionModel(
+            authentication: makeAuthRepository(vault: vault),
+            accounts: TMDBAccountRepository(client: client),
+            watchlists: TMDBWatchlistRepository(client: client),
+            defaults: defaults
+        )
     }
 }

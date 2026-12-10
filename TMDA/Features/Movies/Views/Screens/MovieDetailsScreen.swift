@@ -2,7 +2,7 @@ import SwiftUI
 
 struct MovieDetailsScreen: View {
     @Environment(AppServices.self) private var services
-    @State private var model = DetailModel<TitleDetails>()
+    @State private var model = DetailModel<MovieDetails>()
     private let id: MediaID
 
     init(id: Int) {
@@ -11,7 +11,7 @@ struct MovieDetailsScreen: View {
 
     var body: some View {
         LoadPanel(model: model) { language in
-            try await services.catalog.title(id, language: language)
+            try await services.movies.details(id.value, language: language)
         } content: { details in
             GeometryReader { viewport in
                 let insets = viewport.safeAreaInsets
@@ -21,7 +21,7 @@ struct MovieDetailsScreen: View {
                         let coverHeight = viewportHeight * 0.48
                         let edgeDepth = MovieCoverShape.edgeDepth(forHeight: coverHeight)
                         TitleCover(
-                            id: id, details: details, height: coverHeight, insets: insets,
+                            item: details.item, trailer: details.trailer, height: coverHeight, insets: insets,
                             shape: MovieCoverShape(), edgeDepth: edgeDepth, playLift: 0
                         )
                         detailContent(details)
@@ -50,19 +50,23 @@ struct MovieDetailsScreen: View {
         .theaterScreen()
     }
 
-    private func detailContent(_ details: TitleDetails) -> some View {
+    private func detailContent(_ details: MovieDetails) -> some View {
         VStack(alignment: .leading, spacing: 26) {
-            TitleHeader(details: details)
+            TitleHeader(item: details.item, tagline: details.tagline, genres: details.genres, runtime: details.runtime)
                 .padding(.horizontal, Theater.gutter)
             TitleOverview(overview: details.item.overview)
                 .padding(.horizontal, Theater.gutter)
             if !details.cast.isEmpty { CastSection(cast: details.cast) }
             if let reviews = details.reviews, !reviews.items.isEmpty { ReviewPreview(id: id, page: reviews) }
             if let recommendations = details.recommendations, !recommendations.items.isEmpty {
-                RelatedTitlesSection(id: id, kind: .recommendations, page: recommendations)
+                RelatedTitlesSection(kind: .recommendations, page: recommendations) {
+                    .movies(.related(id.value, .recommendations), $0)
+                }
             }
             if let similar = details.similar, !similar.items.isEmpty {
-                RelatedTitlesSection(id: id, kind: .similar, page: similar)
+                RelatedTitlesSection(kind: .similar, page: similar) {
+                    .movies(.related(id.value, .similar), $0)
+                }
             }
         }
     }

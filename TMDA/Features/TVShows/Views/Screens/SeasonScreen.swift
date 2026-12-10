@@ -9,7 +9,7 @@ struct SeasonScreen: View {
 
     var body: some View {
         LoadPanel(model: model) { language in
-            try await services.catalog.season(seriesID: seriesID, number: number, language: language)
+            try await services.television.season(seriesID: seriesID, number: number, language: language)
         } content: { season in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 15) {

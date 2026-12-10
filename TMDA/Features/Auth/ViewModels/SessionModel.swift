@@ -20,13 +20,16 @@ final class SessionModel {
 
     @ObservationIgnored private var guest: GuestSession?
     @ObservationIgnored private var guestRefreshRunning = false
-    @ObservationIgnored private let repository: any AccountRepository
+    @ObservationIgnored private let authentication: any AuthRepository
+    @ObservationIgnored private let accounts: any AccountRepository
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let guestPreference = "tmda.continuesAsGuest"
 
-    init(repository: any AccountRepository, defaults: UserDefaults = .standard) {
-        self.repository = repository
-        watchlist = WatchlistModel(repository: repository)
+    init(authentication: any AuthRepository, accounts: any AccountRepository,
+         watchlists: any WatchlistRepository, defaults: UserDefaults = .standard) {
+        self.authentication = authentication
+        self.accounts = accounts
+        self.watchlist = WatchlistModel(repository: watchlists)
         self.defaults = defaults
     }
 
@@ -42,12 +45,12 @@ final class SessionModel {
         defer { busy = false }
 
         do {
-            guard let id = try repository.storedSessionID() else {
+            guard let id = try authentication.storedSessionID() else {
                 phase = defaults.bool(forKey: guestPreference) ? .guest : .welcome
                 return
             }
             phase = .restoring
-            let profile = try await repository.profile(sessionID: id)
+            let profile = try await accounts.profile(sessionID: id)
             try Task.checkCancellation()
             phase = .account(AccountSession(id: id, profile: profile))
         } catch is CancellationError {
@@ -74,7 +77,7 @@ final class SessionModel {
         defer { busy = false }
 
         do {
-            let session = try await repository.signIn(username: username, password: password)
+            let session = try await authentication.signIn(username: username, password: password)
 
             guest = nil
             guestError = nil
@@ -103,7 +106,7 @@ final class SessionModel {
         defer { guestRefreshRunning = false }
 
         do {
-            let value = try await repository.createGuest()
+            let value = try await authentication.createGuest()
             try Task.checkCancellation()
             guard case .guest = phase else { return }
             guest = value
@@ -122,7 +125,7 @@ final class SessionModel {
         defer { busy = false }
 
         do {
-            try await repository.signOut(activeSessionID: account?.id, localOnly: localOnly)
+            try await authentication.signOut(activeSessionID: account?.id, localOnly: localOnly)
             watchlist.reset()
             defaults.set(true, forKey: guestPreference)
             phase = .guest
@@ -139,7 +142,7 @@ final class SessionModel {
         error = nil
         defer { busy = false }
         do {
-            let profile = try await repository.profile(sessionID: account.id)
+            let profile = try await accounts.profile(sessionID: account.id)
             try Task.checkCancellation()
             phase = .account(AccountSession(id: account.id, profile: profile))
         } catch is CancellationError {
@@ -159,7 +162,7 @@ final class SessionModel {
 
     private func invalidateSession() {
         do {
-            try repository.clearStoredSession()
+            try authentication.clearStoredSession()
             watchlist.reset()
             defaults.set(true, forKey: guestPreference)
             phase = .guest

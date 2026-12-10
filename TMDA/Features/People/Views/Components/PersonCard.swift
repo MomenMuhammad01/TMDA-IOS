@@ -9,7 +9,7 @@ struct PersonCard: View {
     let credit: String?
 
     var body: some View {
-        NavigationLink(value: CatalogRoute.item(MediaID(kind: .person, value: id))) {
+        NavigationLink(value: AppRoute.item(MediaID(kind: .person, value: id))) {
             VStack(alignment: .leading, spacing: 0) {
                 Artwork(path: photo, kind: .profile)
                     .aspectRatio(0.85, contentMode: .fit)

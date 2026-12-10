@@ -10,7 +10,7 @@ struct SeasonsSection: View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeading(title: language.text("Seasons")) {
                 if seasons.count > previewLimit {
-                    NavigationLink(value: CatalogRoute.seasons(seriesID: seriesID, summaries: seasons)) {
+                    NavigationLink(value: AppRoute.seasons(seriesID: seriesID, summaries: seasons)) {
                         HStack(spacing: 5) {
                             Text(verbatim: language.text("See All"))
                             Image(systemName: "chevron.forward")

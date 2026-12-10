@@ -8,7 +8,7 @@ struct ReviewPreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeading(title: language.text("Reviews")) {
-                NavigationLink(language.text("See All"), value: CatalogRoute.reviews(id, LocalizedPage(page: page, language: language)))
+                NavigationLink(language.text("See All"), value: AppRoute.reviews(id, LocalizedPage(page: page, language: language)))
                     .font(.subheadline.weight(.semibold))
                     .frame(minHeight: 44)
             }

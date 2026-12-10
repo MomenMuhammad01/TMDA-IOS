@@ -13,10 +13,10 @@ final class SearchModel {
     let results = PagedModel<CatalogItem>()
     private(set) var activeScope: Scope?
 
-    func search(_ scope: Scope, catalog: any CatalogRepository) async {
+    func search(_ scope: Scope, repository: TMDBSearchRepository) async {
         guard !Task.isCancelled else { return }
         if activeScope == scope {
-            await results.resume { page in try await self.fetch(scope, page: page, catalog: catalog) }
+            await results.resume { page in try await self.fetch(scope, page: page, repository: repository) }
             return
         }
         results.reset()
@@ -32,11 +32,11 @@ final class SearchModel {
 
         activeScope = scope
         await results.start { page in
-            try await self.fetch(scope, page: page, catalog: catalog)
+            try await self.fetch(scope, page: page, repository: repository)
         }
     }
 
-    func fetch(_ scope: Scope, page: Int, catalog: any CatalogRepository) async throws -> Page<CatalogItem> {
-        try await catalog.search(scope.query, kind: scope.kind, page: page, language: scope.language)
+    func fetch(_ scope: Scope, page: Int, repository: TMDBSearchRepository) async throws -> Page<CatalogItem> {
+        try await repository.search(scope.query, kind: scope.kind, page: page, language: scope.language)
     }
 }
