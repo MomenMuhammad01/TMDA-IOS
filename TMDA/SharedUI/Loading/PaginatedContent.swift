@@ -6,7 +6,9 @@ enum ScrollPagination {
     nonisolated static func shouldLoad(offset: CGFloat, content: CGFloat, viewport: CGFloat, threshold: Double) -> Bool {
         guard viewport > 0, content > 0 else { return false }
         let distance = max(0, content - viewport)
-        return max(0, offset) >= distance * threshold
+        if distance == 0 { return true }
+        // The rubber-band offset can extend past the real end while pages are appended.
+        return offset >= distance * threshold && offset <= distance + 1
     }
 }
 
@@ -37,10 +39,10 @@ private struct PaginationTrigger<Item: Identifiable & Sendable>: ViewModifier wh
             .onScrollGeometryChange(for: PageRequest?.self) { geometry in
                 guard ready, let next, next > 1, geometry.contentSize.height > 0 else { return nil }
                 let insets = geometry.contentInsets
+                let height = geometry.contentSize.height + insets.top + insets.bottom
+                let viewport = geometry.containerSize.height
                 guard ScrollPagination.shouldLoad(
-                    offset: geometry.contentOffset.y + insets.top,
-                    content: geometry.contentSize.height + insets.top + insets.bottom,
-                    viewport: geometry.containerSize.height,
+                    offset: geometry.contentOffset.y + insets.top, content: height, viewport: viewport,
                     threshold: threshold
                 ) else { return nil }
                 return PageRequest(generation: generation, page: next)

@@ -65,6 +65,12 @@ extension PagedModelTests {
         #expect(!ScrollPagination.shouldLoad(offset: 480, content: 1_400, viewport: 400, threshold: 0.8))
         #expect(ScrollPagination.shouldLoad(offset: 0, content: 320, viewport: 400, threshold: 0.8))
         #expect(!ScrollPagination.shouldLoad(offset: 0, content: 320, viewport: 0, threshold: 0.8))
+        #expect(!ScrollPagination.shouldLoad(
+            offset: 3_580, content: 3_167, viewport: 717, threshold: 0.8
+        ))
+        #expect(ScrollPagination.shouldLoad(
+            offset: 2_450, content: 3_167, viewport: 717, threshold: 0.8
+        ))
     }
 
     @MainActor @Test func automaticRequestIsSingleFlightAndExplicitRetryClearsError() async {
