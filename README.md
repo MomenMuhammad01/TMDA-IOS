@@ -29,7 +29,7 @@ TMDA is a native iOS app for discovering movies and TV shows. Explore the TMDB c
 The iOS edition is a complete native rebuild of my original Flutter application, retaining its cinematic visual identity while adopting native navigation, Swift Concurrency, and a feature-first MVVM architecture with the Repository Pattern.
 
 <p>
-  <a href="https://github.com/Bit-Camp-IO/TMDA-Flutter"><img src="showcase/original-project.svg" width="550" alt="Original project — TMDA Flutter (view on GitHub)"></a>
+  <a href="https://github.com/Bit-Camp-IO/TMDA-Flutter"><img src="showcase/original-project.svg" width="100%" alt="Original project — TMDA Flutter (view on GitHub)"></a>
 </p>
 
 ## Showcase
