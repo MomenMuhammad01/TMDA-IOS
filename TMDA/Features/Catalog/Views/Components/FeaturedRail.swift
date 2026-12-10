@@ -2,8 +2,14 @@ import SwiftUI
 
 struct FeaturedRail: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var visible = false
+    @State private var phase = ScrollPhase.idle
     @Binding var featuredID: MediaID?
     let items: [CatalogItem]
+    let isActive: Bool
+    var interval: Duration = .seconds(5)
 
     var body: some View {
         let reduceMotion = reduceMotion
@@ -38,6 +44,7 @@ struct FeaturedRail: View {
             .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
             .scrollPosition(id: $featuredID)
             .scrollIndicators(.hidden)
+            .onScrollPhaseChange { _, newPhase in phase = newPhase }
 
             if items.count > 1 {
                 HStack(spacing: 7) {
@@ -53,5 +60,42 @@ struct FeaturedRail: View {
                 .accessibilityHidden(true)
             }
         }
+        .onScrollVisibilityChange(threshold: 0.5) { visible = $0 }
+        .onDisappear {
+            visible = false
+            phase = .idle
+        }
+        .task(id: playback) {
+            guard let next = playback.next else { return }
+            do {
+                try await Task.sleep(for: interval)
+                try Task.checkCancellation()
+                withAnimation(.easeInOut(duration: 0.4)) { featuredID = next }
+            } catch {
+                return
+            }
+        }
+    }
+
+    private var playback: FeaturedPlayback {
+        FeaturedPlayback(
+            ids: items.map(\.id), selection: featuredID,
+            visible: visible && isActive && scenePhase == .active,
+            idle: phase == .idle, allowsMotion: !reduceMotion && !voiceOver
+        )
+    }
+}
+
+struct FeaturedPlayback: Equatable {
+    let ids: [MediaID]
+    let selection: MediaID?
+    let visible: Bool
+    let idle: Bool
+    let allowsMotion: Bool
+
+    var next: MediaID? {
+        guard visible, idle, allowsMotion, ids.count > 1 else { return nil }
+        let current = selection.flatMap { ids.firstIndex(of: $0) } ?? 0
+        return ids[(current + 1) % ids.count]
     }
 }

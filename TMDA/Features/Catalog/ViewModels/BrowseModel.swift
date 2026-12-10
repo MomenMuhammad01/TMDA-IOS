@@ -5,22 +5,29 @@ import Observation
 @Observable
 final class BrowseModel {
     private(set) var language: AppLanguage?
-    private(set) var states: [Shelf: LoadState<[CatalogItem]>] = [:]
+    private(set) var states: [Shelf: LoadState<Page<CatalogItem>>] = [:]
     @ObservationIgnored private var generation = UUID()
 
     func load(_ shelves: [Shelf], language: AppLanguage, catalog: any CatalogRepository, refresh: Bool = false) async {
-        let generation = UUID()
-        self.generation = generation
+        guard !Task.isCancelled else { return }
         if self.language != language { states = [:] }
         self.language = language
-        for shelf in shelves { states[shelf] = .loading }
+        let pending = shelves.filter { shelf in
+            if refresh || states[shelf] == nil { return true }
+            if case .loading = states[shelf] { return true }
+            return false
+        }
+        guard !pending.isEmpty else { return }
+        let generation = UUID()
+        self.generation = generation
+        for shelf in pending { states[shelf] = .loading }
 
-        await withTaskGroup(of: (Shelf, Result<[CatalogItem], Error>).self) { group in
-            for shelf in shelves {
+        await withTaskGroup(of: (Shelf, Result<Page<CatalogItem>, Error>).self) { group in
+            for shelf in pending {
                 group.addTask {
                     do {
                         let page = try await catalog.shelf(shelf, page: 1, language: language, refresh: refresh)
-                        return (shelf, .success(page.items))
+                        return (shelf, .success(page))
                     } catch {
                         return (shelf, .failure(error))
                     }
@@ -33,8 +40,10 @@ final class BrowseModel {
                     return
                 }
                 switch result {
-                case .success(let items): states[shelf] = .loaded(items)
-                case .failure(let error): states[shelf] = .failed(error.tmdbMessageKey)
+                case .success(let page): states[shelf] = .loaded(page)
+                case .failure(let error) where !(error is CancellationError):
+                    states[shelf] = .failed(error.tmdbMessageKey)
+                case .failure: break
                 }
             }
         }
@@ -47,7 +56,9 @@ final class BrowseModel {
         do {
             let page = try await catalog.shelf(shelf, page: 1, language: language, refresh: true)
             guard generation == self.generation, !Task.isCancelled else { return }
-            states[shelf] = .loaded(page.items)
+            states[shelf] = .loaded(page)
+        } catch is CancellationError {
+            return
         } catch {
             guard generation == self.generation, !Task.isCancelled else { return }
             states[shelf] = .failed(error.tmdbMessageKey)

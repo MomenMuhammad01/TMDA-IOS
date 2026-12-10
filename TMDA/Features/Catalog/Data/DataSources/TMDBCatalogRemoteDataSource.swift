@@ -28,9 +28,9 @@ struct TMDBCatalogRemoteDataSource: Sendable {
         return try await client.send(TMDBAPI.request(path, query: languageQuery(language) + append))
     }
 
-    func related(_ kind: RelatedKind, to id: MediaID, page: Int, language: AppLanguage) async throws -> Page<CatalogItem> {
+    func related(_ kind: RelatedKind, to id: MediaID, page: Int, language: AppLanguage, refresh: Bool) async throws -> Page<CatalogItem> {
         let response: TMDBPage<TitlePayload> = try await client.send(
-            TMDBAPI.request(id.path + "/" + kind.rawValue, query: languageQuery(language, page: page))
+            TMDBAPI.request(id.path + "/" + kind.rawValue, query: languageQuery(language, page: page), bypassCache: refresh)
         )
         return response.map { $0.item(id.kind) }
     }
@@ -66,9 +66,9 @@ struct TMDBCatalogRemoteDataSource: Sendable {
         return try await client.send(TMDBAPI.request("person/\(id)", query: query))
     }
 
-    func reviews(_ id: MediaID, page: Int, language: AppLanguage) async throws -> Page<Review> {
+    func reviews(_ id: MediaID, page: Int, language: AppLanguage, refresh: Bool) async throws -> Page<Review> {
         let response: TMDBPage<Review> = try await client.send(
-            TMDBAPI.request(id.path + "/reviews", query: languageQuery(language, page: page))
+            TMDBAPI.request(id.path + "/reviews", query: languageQuery(language, page: page), bypassCache: refresh)
         )
         return response.map { $0 }
     }

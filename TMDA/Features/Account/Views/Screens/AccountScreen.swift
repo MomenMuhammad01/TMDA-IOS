@@ -46,7 +46,9 @@ struct AccountScreen: View {
         }
         .refreshable {
             switch services.session.phase {
-            case .account: await services.session.refreshProfile()
+            case .account:
+                await services.session.refreshProfile()
+                await services.session.watchlist.synchronize(language: language, session: services.session, refresh: true)
             case .guest: await services.session.refreshGuestIfNeeded()
             case .restoring: await services.session.restore()
             default: break

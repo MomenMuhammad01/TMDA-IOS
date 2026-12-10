@@ -3,6 +3,7 @@ import YouTubePlayerKit
 
 struct TrailerPlayer: View {
     @Environment(\.appLanguage) private var language
+    @Environment(\.scenePhase) private var scenePhase
     @State private var player: YouTubePlayer?
     @State private var failed = false
     let url: URL
@@ -66,7 +67,14 @@ struct TrailerPlayer: View {
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .contain)
         .accessibilityAction(.escape, close)
-        .task {
+        .onDisappear(perform: releasePlayer)
+        .task(id: scenePhase) {
+            if let player {
+                if scenePhase == .background { await player.setMediaPlaybackSuspended(true) }
+                if scenePhase == .active { await player.setMediaPlaybackSuspended(false) }
+                return
+            }
+            guard scenePhase == .active, !failed else { return }
             guard let source = YouTubePlayer.Source(url: url) else {
                 fail()
                 return

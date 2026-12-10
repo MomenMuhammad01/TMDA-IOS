@@ -16,9 +16,11 @@ struct CatalogLibraryScreen: View {
     @Environment(AppServices.self) private var services
     @Environment(\.appLanguage) private var language
     let source: Source
+    let initial: LocalizedPage<CatalogItem>
 
     var body: some View {
         LibraryGrid(
+            initial: initial,
             emptyState: StateMessage(
                 titleKey: "No Titles",
                 bodyKey: "No titles available right now.",
@@ -29,7 +31,7 @@ struct CatalogLibraryScreen: View {
             case .shelf(let shelf):
                 try await services.catalog.shelf(shelf, page: page, language: language, refresh: refresh)
             case .related(let id, let kind):
-                try await services.catalog.related(kind, to: id, page: page, language: language)
+                try await services.catalog.related(kind, to: id, page: page, language: language, refresh: refresh)
             }
         }
         .navigationTitle(language.text(source.titleKey))

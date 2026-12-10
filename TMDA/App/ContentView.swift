@@ -30,9 +30,13 @@ struct ContentView: View {
         .allowsHitTesting(presentation.trailer == nil)
         .accessibilityHidden(presentation.trailer != nil)
         .overlay {
-            if let url = presentation.trailer {
+            if let url = presentation.trailer, presentation.modal == nil {
                 TrailerPlayer(url: url) { presentation.trailer = nil }
+                    .id(url)
             }
+        }
+        .onChange(of: presentation.modal) { _, modal in
+            if modal != nil { presentation.trailer = nil }
         }
         .sheet(item: $presentation.modal) { modal in
             NavigationStack {
@@ -66,6 +70,14 @@ struct ContentView: View {
         .task(id: isGuest) {
             if isGuest { await services.session.refreshGuestIfNeeded() }
         }
+        .task(id: WatchlistScope(session: services.session.account?.id, language: language)) {
+            await services.session.watchlist.synchronize(language: language, session: services.session)
+        }
+    }
+
+    private struct WatchlistScope: Equatable {
+        let session: String?
+        let language: AppLanguage
     }
 
     private var isGuest: Bool {
@@ -77,7 +89,7 @@ struct ContentView: View {
         TabView(selection: $selection) {
             Tab(value: .movies) {
                 NavigationStack {
-                    MoviesScreen()
+                    MoviesScreen(isActive: canPlayFeatured(in: .movies))
                         .catalogTabRoot()
                 }
             } label: {
@@ -85,7 +97,7 @@ struct ContentView: View {
             }
             Tab(value: .television) {
                 NavigationStack {
-                    TVShowsScreen()
+                    TVShowsScreen(isActive: canPlayFeatured(in: .television))
                         .catalogTabRoot()
                 }
             } label: {
@@ -109,6 +121,10 @@ struct ContentView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+    }
+
+    private func canPlayFeatured(in tab: Destination) -> Bool {
+        selection == tab && presentation.modal == nil && presentation.trailer == nil
     }
 
     private func tabLabel(_ key: String, symbol: String) -> some View {

@@ -56,12 +56,12 @@ struct MovieDetailsScreen: View {
             TitleOverview(overview: details.item.overview)
                 .padding(.horizontal, Theater.gutter)
             if !details.cast.isEmpty { CastSection(cast: details.cast) }
-            if let reviews = details.reviews, !reviews.items.isEmpty { ReviewPreview(id: id, reviews: reviews.items) }
+            if let reviews = details.reviews, !reviews.items.isEmpty { ReviewPreview(id: id, page: reviews) }
             if let recommendations = details.recommendations, !recommendations.items.isEmpty {
-                RelatedTitlesSection(id: id, kind: .recommendations, items: recommendations.items)
+                RelatedTitlesSection(id: id, kind: .recommendations, page: recommendations)
             }
             if let similar = details.similar, !similar.items.isEmpty {
-                RelatedTitlesSection(id: id, kind: .similar, items: similar.items)
+                RelatedTitlesSection(id: id, kind: .similar, page: similar)
             }
         }
     }

@@ -25,7 +25,7 @@ struct Artwork: View {
     var body: some View {
         GeometryReader { geometry in
             let width = min(1_536, Int(max(1, geometry.size.width) * scale))
-            let pixels = min(1_536, Int(max(1, max(geometry.size.width, geometry.size.height)) * scale))
+            let pixels = ArtworkStore.renderBucket(Int(max(1, max(geometry.size.width, geometry.size.height)) * scale))
             let request = Request(
                 primary: services.images.url(for: path, kind: kind, pixels: width),
                 fallback: services.images.url(for: fallbackPath, kind: fallbackKind, pixels: width),
@@ -50,6 +50,7 @@ struct Artwork: View {
             .frame(width: geometry.size.width, height: geometry.size.height)
             .clipped()
             .task(id: request) {
+                guard loaded?.request != request else { return }
                 var image: UIImage?
                 if let primary = request.primary {
                     image = await services.artwork.image(at: primary, maxPixels: request.pixels)

@@ -24,7 +24,7 @@ struct LoadPanel<Value: Sendable, Content: View>: View {
             }
         }
         .task(id: LoadKey(language: language, attempt: attempt)) {
-            await model.load(language) { try await load(language) }
+            await model.load(language, attempt: attempt) { try await load(language) }
         }
     }
 

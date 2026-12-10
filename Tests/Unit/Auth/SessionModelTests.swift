@@ -36,7 +36,7 @@ struct SessionModelTests {
         await model.restore()
         if case .guest = model.phase {} else { Issue.record("Expected guest after invalidation") }
         #expect(model.account == nil)
-        #expect(model.watchlist.membership.isEmpty)
+        #expect(model.watchlist.membership(MediaID(kind: .movie, value: 7)) == nil)
         #expect(vault.read() == nil)
         #expect(model.error == AppError.rejected(http: 401, code: 17).messageKey)
     }
@@ -56,16 +56,16 @@ struct SessionModelTests {
 
         await session.restore()
         try await session.watchlist.loadMembership(id, session: session)
-        #expect(session.watchlist.membership[id] == true)
-        let previousRevision = session.watchlist.revision
+        #expect(session.watchlist.membership(id) == true)
+        let previousRevision = session.watchlist.session
 
         await #expect(throws: AppError.rejected(http: 401, code: 17)) {
-            try await session.watchlist.page(.movie, number: 1, language: .english, session: session)
+            try await session.watchlist.page(.movie, number: 1, language: .english, session: session, refresh: true)
         }
 
         if case .guest = session.phase {} else { Issue.record("Expected guest after invalidation") }
-        #expect(session.watchlist.membership.isEmpty)
-        #expect(session.watchlist.revision != previousRevision)
+        #expect(session.watchlist.membership(id) == nil)
+        #expect(session.watchlist.session != previousRevision)
         #expect(vault.read() == nil)
     }
 }

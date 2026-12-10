@@ -1,6 +1,6 @@
 import Foundation
 
-struct CatalogItem: Identifiable, Sendable {
+struct CatalogItem: Identifiable, Hashable, Sendable {
     let id: MediaID
     let title: String?
     let originalTitle: String?

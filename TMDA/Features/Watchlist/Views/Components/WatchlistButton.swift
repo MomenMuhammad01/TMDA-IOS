@@ -5,6 +5,8 @@ struct WatchlistButton: View {
     @Environment(\.appLanguage) private var language
     @Environment(AppPresentation.self) private var presentation
     @State private var problem: String?
+    @State private var entry: WatchlistModel.Entry?
+    @State private var feedback = 0
     let id: MediaID
     var placement: Placement = .detail
 
@@ -23,8 +25,9 @@ struct WatchlistButton: View {
     var body: some View {
         let session = services.session
         let model = session.watchlist
-        let saved = model.membership[id]
-        let saving = model.updating.contains(id)
+        let activeEntry = session.account != nil && entry?.session == model.session ? entry : nil
+        let saved = activeEntry?.saved
+        let saving = activeEntry?.updating ?? false
         let size: CGFloat = placement == .detail ? 56 : 44
         let iconWidth: CGFloat = placement == .detail ? 30 : 20
 
@@ -35,7 +38,9 @@ struct WatchlistButton: View {
             }
             Task {
                 do {
-                    try await model.changeSaved(id: id, remove: placement == .savedCard, session: session)
+                    if try await model.changeSaved(id: id, remove: placement == .savedCard, session: session) {
+                        feedback += 1
+                    }
                 } catch is CancellationError {
                     return
                 } catch {
@@ -60,11 +65,17 @@ struct WatchlistButton: View {
         .disabled(saving || session.busy)
         .accessibilityLabel(language.text(saved == true || placement == .savedCard ? "Remove from Watchlist" : "Add to Watchlist"))
         .accessibilityIdentifier(placement == .card ? "card-watchlist-\(id.kind.rawValue)-\(id.value)" : placement.identifier)
-        .sensoryFeedback(.success, trigger: saved) { old, new in old != nil && old != new }
-        .task(id: session.account?.id) {
-            guard placement != .savedCard else { return }
-            // A tap can still resolve membership if a background lookup fails.
-            try? await model.loadMembership(id, session: session)
+        .sensoryFeedback(.success, trigger: feedback)
+        .task(id: model.session) {
+            guard session.account != nil else {
+                entry = nil
+                problem = nil
+                return
+            }
+            entry = model.entry(for: id)
+            if placement == .detail {
+                try? await model.loadMembership(id, session: session)
+            }
         }
         .alert(language.text("Watchlist"), isPresented: Binding(
             get: { problem != nil }, set: { if !$0 { problem = nil } }
@@ -74,5 +85,4 @@ struct WatchlistButton: View {
             Text(verbatim: language.text(problem ?? ""))
         }
     }
-
 }

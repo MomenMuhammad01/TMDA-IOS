@@ -5,6 +5,7 @@ struct TVShowsScreen: View {
     @Environment(\.appLanguage) private var language
     @State private var model = BrowseModel()
     @State private var featuredID: MediaID?
+    let isActive: Bool
     private let shelves: [Shelf] = [.airingToday, .onTheAir, .popularTV, .topTV]
 
     var body: some View {
@@ -15,7 +16,8 @@ struct TVShowsScreen: View {
                         shelf: shelf,
                         state: model.language == language ? model.states[shelf] ?? .loading : .loading,
                         featured: shelf == shelves.first,
-                        featuredID: $featuredID
+                        featuredID: $featuredID,
+                        isActive: isActive
                     ) {
                         await model.retry(shelf, language: language, catalog: services.catalog)
                     }
@@ -28,9 +30,7 @@ struct TVShowsScreen: View {
         }
         .theaterScreen()
         .task(id: language) {
-            if model.language != language || model.states.isEmpty {
-                await model.load(shelves, language: language, catalog: services.catalog)
-            }
+            await model.load(shelves, language: language, catalog: services.catalog)
         }
         .refreshable {
             await model.load(shelves, language: language, catalog: services.catalog, refresh: true)

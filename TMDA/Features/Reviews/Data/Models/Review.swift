@@ -1,13 +1,13 @@
 import Foundation
 
-struct Review: Decodable, Identifiable, Sendable {
+struct Review: Decodable, Identifiable, Hashable, Sendable {
     let id: String
     let author: String?
     let content: String?
     let createdAt: String?
     let authorDetails: AuthorDetails?
 
-    struct AuthorDetails: Decodable, Sendable {
+    struct AuthorDetails: Decodable, Hashable, Sendable {
         let rating: Double?
     }
 }

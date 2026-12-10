@@ -49,17 +49,17 @@ struct RelatedTitlesSection: View {
     @Environment(\.appLanguage) private var language
     let id: MediaID
     let kind: RelatedKind
-    let items: [CatalogItem]
+    let page: Page<CatalogItem>
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeading(title: language.text(kind.titleKey)) {
-                NavigationLink(language.text("See All"), value: CatalogRoute.related(id, kind))
+                NavigationLink(language.text("See All"), value: CatalogRoute.related(id, kind, LocalizedPage(page: page, language: language)))
                     .font(.subheadline.weight(.semibold))
                     .frame(minHeight: 44)
             }
             .padding(.horizontal, Theater.gutter)
-            PosterRail(items: Array(items.prefix(12)))
+            PosterRail(items: Array(page.items.prefix(12)))
         }
     }
 }

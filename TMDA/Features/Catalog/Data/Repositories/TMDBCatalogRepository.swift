@@ -54,12 +54,12 @@ struct TMDBCatalogRepository: CatalogRepository {
         )
     }
 
-    func related(_ kind: RelatedKind, to id: MediaID, page: Int, language: AppLanguage) async throws -> Page<CatalogItem> {
-        try await remote.related(kind, to: id, page: page, language: language)
+    func related(_ kind: RelatedKind, to id: MediaID, page: Int, language: AppLanguage, refresh: Bool) async throws -> Page<CatalogItem> {
+        try await remote.related(kind, to: id, page: page, language: language, refresh: refresh)
     }
 
-    func reviews(_ id: MediaID, page: Int, language: AppLanguage) async throws -> Page<Review> {
-        try await remote.reviews(id, page: page, language: language)
+    func reviews(_ id: MediaID, page: Int, language: AppLanguage, refresh: Bool) async throws -> Page<Review> {
+        try await remote.reviews(id, page: page, language: language, refresh: refresh)
     }
 
     func imageConfiguration() async throws -> ImageConfiguration {

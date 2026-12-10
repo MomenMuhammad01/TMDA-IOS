@@ -419,17 +419,6 @@
         }
       }
     },
-    "Load More": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تحميل المزيد"
-          }
-        }
-      }
-    },
     "Loading": {
       "extractionState": "manual",
       "localizations": {

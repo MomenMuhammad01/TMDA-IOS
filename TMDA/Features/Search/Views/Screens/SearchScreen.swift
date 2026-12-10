@@ -15,31 +15,38 @@ struct SearchScreen: View {
             VStack(alignment: .leading, spacing: 16) {
                 CatalogSearchField(query: $query)
                 SearchCategoryPicker(selection: $kind)
-                if scope.query.isEmpty {
-                    StateMessage(titleKey: "Find Your Next Watch", bodyKey: "Search for movies, TV shows, and people.", symbol: "magnifyingglass")
-                } else if model.activeScope == scope {
-                    if model.results.items.isEmpty && model.results.next == nil && model.results.error == nil {
-                        StateMessage(titleKey: "No Results", bodyKey: "Try a different name or switch the result type.", symbol: "magnifyingglass")
-                    }
-                    PosterGrid(items: model.results.items)
-                    PaginationFooter(model: model.results) {
-                        let scope = scope
-                        Task { await model.loadNext(scope, catalog: services.catalog) }
-                    }
-                } else {
-                    ProgressView { Text(verbatim: language.text("Searching")) }
-                        .frame(maxWidth: .infinity)
-                        .padding(28)
-                }
+                searchResults
             }
             .frame(maxWidth: Theater.maxWidth)
             .frame(maxWidth: .infinity)
+            .paginated(by: model.results, enabled: model.activeScope == scope) { [scope] page in
+                try await model.fetch(scope, page: page, catalog: services.catalog)
+            }
         }
         .contentMargins(.all, Theater.gutter, for: .scrollContent)
         .scrollDismissesKeyboard(.interactively)
         .theaterScreen()
         .task(id: scope) {
             await model.search(scope, catalog: services.catalog)
+        }
+    }
+
+    @ViewBuilder
+    private var searchResults: some View {
+        let scope = scope
+        if scope.query.isEmpty {
+            StateMessage(titleKey: "Find Your Next Watch", bodyKey: "Search for movies, TV shows, and people.", symbol: "magnifyingglass")
+        } else if model.activeScope == scope {
+            VStack {
+                if model.results.items.isEmpty && model.results.next == nil && model.results.error == nil {
+                    StateMessage(titleKey: "No Results", bodyKey: "Try a different name or switch the result type.", symbol: "magnifyingglass")
+                }
+                PosterGrid(items: model.results.items)
+            }
+        } else {
+            ProgressView { Text(verbatim: language.text("Searching")) }
+                .frame(maxWidth: .infinity)
+                .padding(28)
         }
     }
 }
