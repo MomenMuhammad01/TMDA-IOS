@@ -5,7 +5,6 @@ struct WatchlistButton: View {
     @Environment(\.appLanguage) private var language
     @Environment(AppPresentation.self) private var presentation
     @State private var problem: String?
-    @State private var entry: WatchlistModel.Entry?
     @State private var feedback = 0
     let id: MediaID
     var placement: Placement = .detail
@@ -25,9 +24,8 @@ struct WatchlistButton: View {
     var body: some View {
         let session = services.session
         let model = session.watchlist
-        let activeEntry = session.account != nil && entry?.session == model.session ? entry : nil
-        let saved = activeEntry?.saved
-        let saving = activeEntry?.updating ?? false
+        let saved = session.account == nil ? nil : model.membership(id)
+        let saving = model.isUpdating(id)
         let size: CGFloat = placement == .detail ? 56 : 44
         let iconWidth: CGFloat = placement == .detail ? 30 : 20
 
@@ -66,13 +64,8 @@ struct WatchlistButton: View {
         .accessibilityLabel(language.text(saved == true || placement == .savedCard ? "Remove from Watchlist" : "Add to Watchlist"))
         .accessibilityIdentifier(placement == .card ? "card-watchlist-\(id.kind.rawValue)-\(id.value)" : placement.identifier)
         .sensoryFeedback(.success, trigger: feedback)
-        .task(id: model.session) {
-            guard session.account != nil else {
-                entry = nil
-                problem = nil
-                return
-            }
-            entry = model.entry(for: id)
+        .task(id: model.scope) {
+            problem = nil
             if placement == .detail {
                 try? await model.loadMembership(id, session: session)
             }

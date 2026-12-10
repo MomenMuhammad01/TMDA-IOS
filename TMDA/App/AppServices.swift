@@ -6,9 +6,9 @@ import Observation
 final class AppServices {
     let movies: any MovieRepository
     let television: any TVRepository
-    let people: TMDBPeopleRepository
-    let search: TMDBSearchRepository
-    let reviews: TMDBReviewRepository
+    let people: any PeopleRepository
+    let search: any SearchRepository
+    let reviews: any ReviewRepository
     let session: SessionModel
     let artwork = ArtworkStore()
     private(set) var images = ImageConfiguration.fallback

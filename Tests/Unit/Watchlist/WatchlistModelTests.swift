@@ -1,5 +1,4 @@
 import Foundation
-import Observation
 import Testing
 @testable import TMDA
 
@@ -18,7 +17,7 @@ struct WatchlistModelTests {
         let tv = MediaID(kind: .tv, value: 7)
         await session.restore()
         let watchlist = session.watchlist
-        await watchlist.synchronize(.movie, language: .english, session: session, refresh: false)
+        await watchlist.synchronize([.movie], language: .english, session: session)
 
         #expect(watchlist.membership(movie) == true)
         #expect(watchlist.membership(missing) == nil)
@@ -27,12 +26,12 @@ struct WatchlistModelTests {
         #expect(cached.next == 2)
         #expect(await transport.calls.count == 3)
 
-        await watchlist.synchronize(.movie, language: .english, session: session, refresh: true)
+        await watchlist.synchronize([.movie], language: .english, session: session)
         #expect(watchlist.membership(missing) == false)
         #expect(watchlist.membership(tv) == nil)
     }
 
-    @MainActor @Test func newerMutationSurvivesSyncAndDoesNotInvalidateAnUnrelatedEntry() async throws {
+    @MainActor @Test func newerMutationSurvivesSyncWithoutExtraMembershipRequests() async throws {
         let started = AsyncStream<Void>.makeStream()
         let finish = AsyncStream<Void>.makeStream()
         let transport = RecordingTransport([
@@ -50,24 +49,15 @@ struct WatchlistModelTests {
 
         let watchlist = session.watchlist
         let movie = MediaID(kind: .movie, value: 7)
-        let unrelated = watchlist.entry(for: MediaID(kind: .tv, value: 7))
-        withObservationTracking {
-            _ = unrelated.saved
-            _ = unrelated.updating
-        } onChange: {
-            Issue.record("Changing a movie invalidated an unrelated TV entry")
-        }
-
-        let sync = Task { await watchlist.synchronize(.movie, language: .english, session: session, refresh: false) }
+        let sync = Task { await watchlist.synchronize([.movie], language: .english, session: session) }
         for await _ in started.stream { break }
-        let entry = watchlist.entry(for: movie)
-        #expect(entry.saved == true)
+        #expect(watchlist.membership(movie) == true)
         try await watchlist.changeSaved(id: movie, remove: true, session: session)
-        #expect(entry.saved == false)
+        #expect(watchlist.membership(movie) == false)
         finish.continuation.yield()
         await sync.value
 
-        #expect(entry.saved == false)
+        #expect(watchlist.membership(movie) == false)
         #expect(watchlist.membership(MediaID(kind: .movie, value: 8)) == nil)
         #expect(await transport.calls.compactMap { $0.url?.lastPathComponent } == [
             "account", "movies", "movies", "watchlist"
@@ -97,10 +87,10 @@ struct WatchlistModelTests {
 
         let watchlist = session.watchlist
         let movie = MediaID(kind: .movie, value: 7)
-        let sync = Task { await watchlist.synchronize(.movie, language: .english, session: session, refresh: false) }
+        let sync = Task { await watchlist.synchronize([.movie], language: .english, session: session) }
         for await _ in started.stream { break }
-        let oldEntry = watchlist.entry(for: movie)
-        #expect(oldEntry.saved == true)
+        let oldScope = watchlist.scope
+        #expect(watchlist.membership(movie) == true)
         await session.signOut(localOnly: true)
         for await _ in cancelled.stream { break }
         await sync.value
@@ -108,9 +98,9 @@ struct WatchlistModelTests {
 
         try vault.store("second-session")
         await session.restore()
-        await watchlist.synchronize(.movie, language: .english, session: session, refresh: false)
+        await watchlist.synchronize([.movie], language: .english, session: session)
         #expect(session.account?.profile.id == 42)
-        #expect(watchlist.entry(for: movie).session != oldEntry.session)
+        #expect(watchlist.scope != oldScope)
         #expect(watchlist.membership(movie) == false)
     }
 

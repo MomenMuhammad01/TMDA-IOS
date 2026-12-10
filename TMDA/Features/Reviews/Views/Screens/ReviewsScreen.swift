@@ -19,11 +19,12 @@ struct ReviewsScreen: View {
                         StateMessage(titleKey: "No Reviews", bodyKey: "There are no reviews in this language yet.", symbol: "text.bubble")
                     }
                 }
-                .paginated(by: model, enabled: active, fetch: fetch)
+                if active { PaginationStatus(model: model, fetch: fetch) }
             } else {
                 ProgressView { Text(verbatim: language.text("Loading")) }
             }
         }
+        .paginated(by: model, enabled: active, fetch: fetch)
         .scrollIndicators(.hidden)
         .id(language)
         .contentMargins(.all, Theater.gutter, for: .scrollContent)

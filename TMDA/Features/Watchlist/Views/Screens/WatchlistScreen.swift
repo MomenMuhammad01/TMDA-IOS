@@ -22,8 +22,8 @@ struct WatchlistScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 LibraryGrid(
-                    accountScope: session.watchlist.session,
-                    watchlistChanges: session.watchlist.changes.filter { $0.key.kind == kind },
+                    accountScope: session.watchlist.scope,
+                    watchlistEdits: session.watchlist.edits.filter { $0.key.kind == kind },
                     showRemoveActions: true,
                     emptyState: StateMessage(
                         titleKey: "Watchlist Is Empty",
@@ -33,7 +33,7 @@ struct WatchlistScreen: View {
                 ) { page, refresh in
                     try await session.watchlist.page(kind, number: page, language: language, session: session, refresh: refresh)
                 }
-                .id(session.watchlist.session)
+                .id(session.watchlist.scope)
             }
         }
         .navigationTitle(language.text(kind == .movie ? "Movies Watchlist" : "TV Watchlist"))

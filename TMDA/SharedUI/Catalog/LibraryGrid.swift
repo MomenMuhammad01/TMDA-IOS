@@ -5,9 +5,9 @@ struct LibraryGrid: View {
     @State private var model = PagedModel<CatalogItem>()
     @State private var activeScope: Scope?
     var initial: LocalizedPage<CatalogItem>?
-    @State private var appliedMutation = 0
+    @State private var appliedEdits: [MediaID: Bool] = [:]
     var accountScope: UUID?
-    var watchlistChanges: [MediaID: WatchlistModel.Change] = [:]
+    var watchlistEdits: [MediaID: Bool] = [:]
     var showRemoveActions = false
     let emptyState: StateMessage
     let fetch: (Int, Bool) async throws -> Page<CatalogItem>
@@ -30,29 +30,33 @@ struct LibraryGrid: View {
                     }
                     PosterGrid(items: active ? model.items : seed?.items.uniqued(by: \.id) ?? [], removeActions: showRemoveActions)
                 }
-                .paginated(by: model, enabled: active, fetch: fetchPage)
+                if active { PaginationStatus(model: model, fetch: fetchPage) }
             } else {
                 ProgressView { Text(verbatim: language.text("Loading")) }
             }
         }
+        .paginated(by: model, enabled: active, fetch: fetchPage)
         .scrollIndicators(.hidden)
         .id(scope)
         .contentMargins(.all, Theater.gutter, for: .scrollContent)
-        .refreshable { await model.reloadLoaded { page in try await fetch(page, true) } }
-        .task(id: watchlistChanges.values.map(\.revision).max()) {
-            let changes = watchlistChanges.filter { $0.value.revision > appliedMutation }
-            guard activeScope == scope, let newest = changes.values.map(\.revision).max() else { return }
-            model.remove(Set(changes.filter { !$0.value.saved }.keys))
-            if model.next != nil || changes.values.contains(where: \.saved) {
-                await model.reloadLoaded { page in try await fetch(page, true) }
+        .refreshable { await model.start { page in try await fetch(page, true) } }
+        .task(id: watchlistEdits) {
+            guard activeScope == scope else { return }
+            let changes = watchlistEdits.filter { appliedEdits[$0.key] != $0.value }
+            if !changes.isEmpty {
+                model.remove(Set(changes.filter { !$0.value }.keys))
+                if model.next != nil || changes.values.contains(true) {
+                    await model.reloadLoaded(fetch: fetchPage)
+                }
             }
-            if !Task.isCancelled { appliedMutation = newest }
+            if !Task.isCancelled { appliedEdits = watchlistEdits }
         }
         .task(id: scope) {
             if activeScope == scope {
                 await model.resume(fetch: fetchPage)
             } else {
                 activeScope = scope
+                appliedEdits = watchlistEdits
                 await model.start(initial: seed, fetch: fetchPage)
             }
         }

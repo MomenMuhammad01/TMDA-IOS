@@ -119,7 +119,7 @@ final class SessionModel {
     }
 
     func signOut(localOnly: Bool = false) async {
-        guard !busy, watchlist.updating.isEmpty else { return }
+        guard !busy, !watchlist.hasPendingWrites else { return }
         busy = true
         error = nil
         defer { busy = false }

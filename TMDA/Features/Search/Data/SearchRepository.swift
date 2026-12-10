@@ -1,6 +1,10 @@
 import Foundation
 
-struct TMDBSearchRepository: Sendable {
+protocol SearchRepository: Sendable {
+    func search(_ text: String, kind: MediaKind, page: Int, language: AppLanguage) async throws -> Page<CatalogItem>
+}
+
+struct TMDBSearchRepository: SearchRepository {
     let client: AppClient
 
     func search(_ text: String, kind: MediaKind, page: Int, language: AppLanguage) async throws -> Page<CatalogItem> {

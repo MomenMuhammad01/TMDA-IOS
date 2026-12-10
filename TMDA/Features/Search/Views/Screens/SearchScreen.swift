@@ -11,18 +11,23 @@ struct SearchScreen: View {
         .init(query: query.nonBlank ?? "", kind: kind, language: language)
     }
     var body: some View {
+        let scope = scope
+        let fetch: PagedModel<CatalogItem>.Fetch = { page in
+            try await model.fetch(scope, page: page, repository: services.search)
+        }
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 CatalogSearchField(query: $query)
                 SearchCategoryPicker(selection: $kind)
                 searchResults
+                if model.activeScope == scope {
+                    PaginationStatus(model: model.results, fetch: fetch)
+                }
             }
             .frame(maxWidth: Theater.maxWidth)
             .frame(maxWidth: .infinity)
-            .paginated(by: model.results, enabled: model.activeScope == scope) { [scope] page in
-                try await model.fetch(scope, page: page, repository: services.search)
-            }
         }
+        .paginated(by: model.results, enabled: model.activeScope == scope, fetch: fetch)
         .scrollIndicators(.hidden)
         .contentMargins(.all, Theater.gutter, for: .scrollContent)
         .scrollDismissesKeyboard(.interactively)

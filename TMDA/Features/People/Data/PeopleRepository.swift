@@ -1,6 +1,10 @@
 import Foundation
 
-struct TMDBPeopleRepository: Sendable {
+protocol PeopleRepository: Sendable {
+    func person(_ id: Int, language: AppLanguage) async throws -> PersonDetails
+}
+
+struct TMDBPeopleRepository: PeopleRepository {
     let client: AppClient
 
     func person(_ id: Int, language: AppLanguage) async throws -> PersonDetails {
