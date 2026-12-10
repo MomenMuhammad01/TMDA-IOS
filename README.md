@@ -35,6 +35,10 @@ The iOS edition is a complete native rebuild of my original Flutter application,
 ## Showcase
 
 <p align="center">
+  <a href="https://www.youtube.com/watch?v=hMw09a6WymE"><img src="showcase/video-showcase.svg" width="100%" alt="Watch the TMDA for iOS video showcase on YouTube"></a>
+</p>
+
+<p align="center">
   <img src="showcase/movies-home.png" width="23%" alt="Movies home">
   <img src="showcase/movie-details.png" width="23%" alt="Movie details">
   <img src="showcase/search-results.png" width="23%" alt="Search results">
