@@ -15,6 +15,7 @@ struct SeasonsScreen: View {
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
         }
+        .scrollIndicators(.hidden)
         .contentMargins(.all, Theater.gutter, for: .scrollContent)
         .navigationTitle(language.text("All Seasons"))
         .navigationBarTitleDisplayMode(.inline)

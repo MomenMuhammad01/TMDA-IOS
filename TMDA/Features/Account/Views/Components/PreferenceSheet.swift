@@ -14,6 +14,7 @@ struct PreferenceSheet<Options: View>: View {
             .frame(maxWidth: 480)
             .frame(maxWidth: .infinity)
         }
+        .scrollIndicators(.hidden)
         .contentMargins(.horizontal, Theater.gutter, for: .scrollContent)
         .contentMargins(.top, 18, for: .scrollContent)
         .contentMargins(.bottom, 18, for: .scrollContent)

@@ -48,6 +48,7 @@ struct PersonScreen: View {
                 .frame(maxWidth: Theater.maxWidth)
                 .frame(maxWidth: .infinity)
             }
+            .scrollIndicators(.hidden)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .top) {

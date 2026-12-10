@@ -28,6 +28,7 @@ struct MoviesScreen: View {
             .padding(.top, 10)
             .padding(.bottom, 24)
         }
+        .scrollIndicators(.hidden)
         .theaterScreen()
         .task(id: language) {
             await model.load(shelves, language: language, catalog: services.catalog)

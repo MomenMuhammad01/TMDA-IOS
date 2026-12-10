@@ -35,6 +35,7 @@ struct LibraryGrid: View {
                 ProgressView { Text(verbatim: language.text("Loading")) }
             }
         }
+        .scrollIndicators(.hidden)
         .id(scope)
         .contentMargins(.all, Theater.gutter, for: .scrollContent)
         .refreshable { await model.reloadLoaded { page in try await fetch(page, true) } }

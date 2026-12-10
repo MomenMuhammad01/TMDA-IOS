@@ -25,6 +25,7 @@ struct AboutScreen: View {
             .frame(maxWidth: 650, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .scrollIndicators(.hidden)
         .contentMargins(.all, Theater.gutter, for: .scrollContent)
         .navigationTitle(language.text("About"))
         .theaterScreen()

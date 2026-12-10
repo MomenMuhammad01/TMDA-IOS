@@ -24,6 +24,7 @@ struct ReviewsScreen: View {
                 ProgressView { Text(verbatim: language.text("Loading")) }
             }
         }
+        .scrollIndicators(.hidden)
         .id(language)
         .contentMargins(.all, Theater.gutter, for: .scrollContent)
         .navigationTitle(language.text("Reviews"))

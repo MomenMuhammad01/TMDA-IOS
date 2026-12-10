@@ -32,6 +32,7 @@ struct TVDetailsScreen: View {
                     }
                     .padding(.bottom, 30)
                 }
+                .scrollIndicators(.hidden)
                 .ignoresSafeArea(.container, edges: [.top, .horizontal])
             }
         }

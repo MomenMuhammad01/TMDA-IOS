@@ -30,6 +30,7 @@ struct AccessScreen: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 28)
         }
+        .scrollIndicators(.hidden)
         .contentMargins(.horizontal, Theater.gutter, for: .scrollContent)
         .scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)

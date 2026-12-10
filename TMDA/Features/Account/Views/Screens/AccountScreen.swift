@@ -33,6 +33,7 @@ struct AccountScreen: View {
             .frame(maxWidth: 650)
             .frame(maxWidth: .infinity)
         }
+        .scrollIndicators(.hidden)
         .contentMargins(.all, Theater.gutter, for: .scrollContent)
         .theaterScreen()
         .sheet(item: $settingsSheet) { sheet in

@@ -44,6 +44,7 @@ struct EpisodeScreen: View {
                 .frame(maxWidth: 720)
                 .frame(maxWidth: .infinity, alignment: .center)
             }
+            .scrollIndicators(.hidden)
             .contentMargins(.all, Theater.gutter, for: .scrollContent)
         }
         .navigationTitle(language.episode(number))

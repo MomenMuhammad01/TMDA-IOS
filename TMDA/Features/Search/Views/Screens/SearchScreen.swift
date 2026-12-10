@@ -23,6 +23,7 @@ struct SearchScreen: View {
                 try await model.fetch(scope, page: page, catalog: services.catalog)
             }
         }
+        .scrollIndicators(.hidden)
         .contentMargins(.all, Theater.gutter, for: .scrollContent)
         .scrollDismissesKeyboard(.interactively)
         .theaterScreen()
