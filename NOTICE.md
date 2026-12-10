@@ -1,7 +1,7 @@
-# Credits and third-party notices
+# Third-party notices
 
-The repository’s MIT license covers Mo'men Muhammad’s original native iOS code and accompanying documentation. The third-party material below remains subject to its own terms.
+- [TMDA Flutter](https://github.com/MomenMuhammad01/TMDA-Flutter), by Mo'men Muhammad, is the original product and visual reference. The iOS version reimplements its visual identity in SwiftUI; the original Flutter project retains its [Apache 2.0 license](https://github.com/MomenMuhammad01/TMDA-Flutter/blob/main/LICENSE).
+- [YouTubePlayerKit 2.0.5](https://github.com/SvenTiigi/YouTubePlayerKit), copyright © 2025 Sven Tiigi, is a Swift Package Manager dependency under the [MIT license](https://github.com/SvenTiigi/YouTubePlayerKit/blob/1ae827573024ab13dd6adea33b25d3eef6ff667c/LICENSE). Its source is not vendored here. Include the upstream copyright and license notice with any distributed build containing the library.
+- [The Movie Database](https://www.themoviedb.org) provides catalog metadata and artwork. This product uses the TMDB API but is not endorsed or certified by TMDB. The artwork shown in the app and showcase remains subject to its respective rights. [TMDB attribution requirements](https://developer.themoviedb.org/docs/faq).
 
-- **TMDA Flutter**, by Mo'men Muhammad, is the original product and visual reference. The neon styling and curved covers were reimplemented in SwiftUI. This distribution carries no Flutter source files, fonts, or artwork. The earlier project retains its own [Apache 2.0 license](https://github.com/MomenMuhammad01/TMDA-Flutter/blob/main/LICENSE). [Original project](https://github.com/MomenMuhammad01/TMDA-Flutter)
-- **YouTubePlayerKit 2.0.5**, copyright © 2025 Sven Tiigi, is distributed under its [MIT license](Licenses/YouTubePlayerKit-MIT.txt). [Package](https://github.com/SvenTiigi/YouTubePlayerKit)
-- **The Movie Database** supplies the catalog data and artwork. This product uses the TMDB API but is not endorsed or certified by TMDB. The app displays the approved TMDB mark and notice under Profile → About. Artwork visible in the showcase captures remains the property of its respective rights holders. [The Movie Database](https://www.themoviedb.org) · [API attribution requirements](https://developer.themoviedb.org/docs/faq)
+The repository's [MIT license](LICENSE) covers the original native iOS code and original showcase illustrations, not third-party catalog artwork.
