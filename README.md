@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="showcase/header.svg" alt="TMDA for iOS — Movies, TV shows and the people behind them" width="100%">
+  <img src="showcase/header.svg" alt="TMDA for iOS — Discover movies and TV shows" width="100%">
 </p>
 
 <h1 align="center">TMDA for iOS</h1>
@@ -12,11 +12,14 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-2EA043?style=flat-square"></a>
 </p>
 
-TMDA is a native iOS app for discovering movies and TV shows, exploring cast and credits, watching trailers, and managing a personal watchlist. It is powered by [The Movie Database (TMDB)](https://www.themoviedb.org) and supports English and Arabic.
+## About
 
-This project is a SwiftUI rebuild of my original [TMDA Flutter](https://github.com/MomenMuhammad01/TMDA-Flutter) application. I carried over its cinematic artwork, neon accents and distinctive cover shapes, while rebuilding the application around Swift's concurrency model, SwiftUI navigation and native iOS APIs.
+TMDA is a native iOS app for discovering movies and TV shows. Explore the TMDB catalog, browse cast and crew, watch trailers, and keep a personal watchlist. The app supports English and Arabic, right-to-left layouts, and light and dark appearances.
+
+I originally built [TMDA in Flutter](https://github.com/Bit-Camp-IO/TMDA-Flutter). The iOS edition is a complete rebuild in Swift and SwiftUI, retaining the original cinematic visual identity while adopting native navigation, Swift Concurrency, and a feature-first MVVM architecture with the Repository Pattern.
 
 <p align="center">
+  <a href="#about">About</a> &nbsp;·&nbsp;
   <a href="#showcase">Showcase</a> &nbsp;·&nbsp;
   <a href="#features">Features</a> &nbsp;·&nbsp;
   <a href="#tech-stack">Tech Stack</a> &nbsp;·&nbsp;
@@ -73,20 +76,6 @@ TMDA is a discovery and watchlist app, not a movie or TV streaming service.
 ## Architecture
 
 TMDA follows **feature-first MVVM with the Repository Pattern**. Features own their screens and workflow state, while protocol-based repositories provide data operations without coupling the UI to TMDB response payloads. Dependencies are composed at the application boundary.
-
-```mermaid
-flowchart TD
-    A["SwiftUI Views"] --> B["Observable workflow state / ViewModels"]
-    B --> C["Repository protocols"]
-    A -->|"Detail loaders"| C
-    C --> D["TMDB repository implementations"]
-    D --> E["Remote data sources"]
-    E --> F["AppClient / AppTransport"]
-    F --> G["URLSession"]
-    G --> H["TMDB REST API v3"]
-    S["AppServices — composition root"] -. injects .-> C
-    D -->|"Account session"| K["Keychain"]
-```
 
 ### Project structure
 
@@ -175,7 +164,7 @@ A TMDB account is optional for discovery and search, but required for a personal
 
 Developed by [Mo'men Muhammad](https://github.com/MomenMuhammad01).
 
-- Original application: [TMDA Flutter](https://github.com/MomenMuhammad01/TMDA-Flutter).
+- Original application: [TMDA Flutter](https://github.com/Bit-Camp-IO/TMDA-Flutter).
 - Catalog data and artwork: [The Movie Database](https://www.themoviedb.org).
 - Embedded video playback: [YouTubePlayerKit](https://github.com/SvenTiigi/YouTubePlayerKit) by Sven Tiigi.
 
