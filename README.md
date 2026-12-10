@@ -12,20 +12,24 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-2EA043?style=flat-square"></a>
 </p>
 
+<p align="center">
+  <a href="#about"><img src="showcase/navigation/about.svg" alt="About" width="83"></a>
+  <a href="#showcase"><img src="showcase/navigation/showcase.svg" alt="Showcase" width="105"></a>
+  <a href="#features"><img src="showcase/navigation/features.svg" alt="Features" width="100"></a>
+  <a href="#tech-stack"><img src="showcase/navigation/tech-stack.svg" alt="Tech Stack" width="114"></a>
+  <a href="#architecture"><img src="showcase/navigation/architecture.svg" alt="Architecture" width="121"></a>
+  <a href="#testing"><img src="showcase/navigation/testing.svg" alt="Testing" width="92"></a>
+  <a href="#getting-started"><img src="showcase/navigation/getting-started.svg" alt="Getting Started" width="141"></a>
+</p>
+
 ## About
 
 TMDA is a native iOS app for discovering movies and TV shows. Explore the TMDB catalog, browse cast and crew, watch trailers, and keep a personal watchlist. The app supports English and Arabic, right-to-left layouts, and light and dark appearances.
 
-I originally built [TMDA in Flutter](https://github.com/Bit-Camp-IO/TMDA-Flutter). The iOS edition is a complete rebuild in Swift and SwiftUI, retaining the original cinematic visual identity while adopting native navigation, Swift Concurrency, and a feature-first MVVM architecture with the Repository Pattern.
+The iOS edition is a complete native rebuild of my original Flutter application, retaining its cinematic visual identity while adopting native navigation, Swift Concurrency, and a feature-first MVVM architecture with the Repository Pattern.
 
-<p align="center">
-  <a href="#about">About</a> &nbsp;·&nbsp;
-  <a href="#showcase">Showcase</a> &nbsp;·&nbsp;
-  <a href="#features">Features</a> &nbsp;·&nbsp;
-  <a href="#tech-stack">Tech Stack</a> &nbsp;·&nbsp;
-  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
-  <a href="#testing">Testing</a> &nbsp;·&nbsp;
-  <a href="#getting-started">Getting Started</a>
+<p>
+  <a href="https://github.com/Bit-Camp-IO/TMDA-Flutter"><img src="showcase/original-project.svg" width="550" alt="Original project — TMDA Flutter (view on GitHub)"></a>
 </p>
 
 ## Showcase

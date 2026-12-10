@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="196" viewBox="0 0 550 98" role="img" aria-labelledby="title desc">
+  <title id="title">Original project — TMDA Flutter</title>
+  <desc id="desc">Explore the original cross-platform application on GitHub.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#111B26"/><stop offset="1" stop-color="#211627"/></linearGradient>
+    <linearGradient id="accent"><stop stop-color="#39DCE4"/><stop offset="1" stop-color="#E75BA4"/></linearGradient>
+    <linearGradient id="cyan" x1="19" y1="24" x2="103" y2="103" gradientUnits="userSpaceOnUse"><stop stop-color="#9AFFEF"/><stop offset="1" stop-color="#39DCE4"/></linearGradient>
+    <linearGradient id="pink" x1="80" y1="34" x2="112" y2="98" gradientUnits="userSpaceOnUse"><stop stop-color="#FF9CCB"/><stop offset="1" stop-color="#E75BA4"/></linearGradient>
+  </defs>
+  <rect x=".75" y=".75" width="548.5" height="96.5" rx="13" fill="url(#bg)" stroke="#465464" stroke-width="1"/>
+  <rect x="18" y="17" width="64" height="64" rx="15" fill="#0B121B" stroke="url(#accent)" stroke-opacity=".65"/>
+  <g transform="translate(23 22) scale(.42)">
+    <path d="M53 23H32a9 9 0 0 0-9 9v64a9 9 0 0 0 9 9h21" fill="none" stroke="url(#cyan)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M84 23h12a9 9 0 0 1 9 9v64a9 9 0 0 1-9 9H84" fill="none" stroke="url(#pink)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M46 47c0-4 4.5-6.5 8-4.4l30 17a5 5 0 0 1 0 8.8l-30 17c-3.5 2.1-8-.4-8-4.4Z" fill="url(#cyan)"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="99" y="28" font-size="10" font-weight="700" letter-spacing="1.6" fill="#88E8EA">ORIGINAL PROJECT</text>
+    <text x="98" y="54" font-size="23" font-weight="700" fill="#F4F6FA">TMDA Flutter</text>
+    <text x="99" y="74" font-size="13" fill="#BAC7D7">The original cross-platform application</text>
+    <text x="487" y="75" text-anchor="end" font-size="10.5" fill="#C5D0DE">View on GitHub</text>
+  </g>
+  <g transform="translate(502 33)" stroke="#EFA4CC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M0 3h17v17H0z" opacity=".35"/><path d="M5 15 17 3M10 3h7v7"/>
+  </g>
+  <rect x="18" y="91" width="514" height="1.8" rx=".9" fill="url(#accent)" opacity=".7"/>
+</svg>
