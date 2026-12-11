@@ -1,0 +1,6 @@
+/DerivedData/
+**/xcuserdata/
+*.xcresult
+.DS_Store
+/Config/TMDB.xcconfig
+/Config/Secrets.xcconfig

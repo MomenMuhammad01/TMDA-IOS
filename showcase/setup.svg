@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="122" viewBox="0 0 1200 122" role="img" aria-labelledby="setup-title setup-desc">
+  <title id="setup-title">Three steps to run TMDA</title>
+  <desc id="setup-desc">Clone the project, configure a personal TMDB read access token, then run the TMDA scheme in Xcode.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101923"/><stop offset="1" stop-color="#201725"/></linearGradient>
+    <linearGradient id="line"><stop stop-color="#39DCE4"/><stop offset="1" stop-color="#E75BA4"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="1198" height="120" rx="18" fill="url(#bg)" stroke="#394653"/>
+  <g font-family="Arial, Helvetica, sans-serif"><g transform="translate(43 34)" fill="none" stroke="#83E6E9" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3v21m-8-8 8 8 8-8M4 25v7h28v-7"/></g><text x="99" y="42" fill="#83E6E9" font-size="16" font-weight="700" letter-spacing="1">01</text><text x="99" y="70" fill="#F3F5FA" font-size="28" font-weight="700" >Clone</text><text x="99" y="94" fill="#B5C3D4" font-size="19" font-weight="400" >Get the source</text><path d="M408 25v72" stroke="#46515F" stroke-opacity=".65"/><g transform="translate(427 34)" fill="none" stroke="#F59BC9" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="12" r="7"/><path d="m16 17 16 16m-6-6 4-4m-9-1 4-4"/></g><text x="483" y="42" fill="#F59BC9" font-size="16" font-weight="700" letter-spacing="1">02</text><text x="483" y="70" fill="#F3F5FA" font-size="28" font-weight="700" >Configure</text><text x="483" y="94" fill="#B5C3D4" font-size="19" font-weight="400" >Add your TMDB token</text><path d="M792 25v72" stroke="#46515F" stroke-opacity=".65"/><g transform="translate(811 34)" fill="none" stroke="#83E6E9" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="26" height="32" rx="5"/><path d="m14 10 10 8-10 8z"/></g><text x="867" y="42" fill="#83E6E9" font-size="16" font-weight="700" letter-spacing="1">03</text><text x="867" y="70" fill="#F3F5FA" font-size="28" font-weight="700" >Run</text><text x="867" y="94" fill="#B5C3D4" font-size="19" font-weight="400" >Open in Xcode</text></g>
+  <rect x="24" y="113" width="1152" height="2" rx="1" fill="url(#line)" opacity=".65"/>
+</svg>

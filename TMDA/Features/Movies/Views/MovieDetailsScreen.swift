@@ -1,0 +1,66 @@
+import SwiftUI
+
+struct MovieDetailsScreen: View {
+    @State var model: DetailModel<MovieDetails>
+    let id: MediaID
+
+    var body: some View {
+        LoadPanel(model: model) { details in
+            GeometryReader { viewport in
+                let insets = viewport.safeAreaInsets
+                let viewportHeight = viewport.size.height + insets.top + insets.bottom
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        let coverHeight = viewportHeight * 0.48
+                        let edgeDepth = MovieCoverShape.edgeDepth(forHeight: coverHeight)
+                        TitleCover(
+                            item: details.item, trailer: details.trailer, height: coverHeight, insets: insets,
+                            shape: MovieCoverShape(), edgeDepth: edgeDepth, playLift: 0
+                        )
+                        detailContent(details)
+                            .frame(maxWidth: Theater.maxWidth)
+                            .padding(.leading, insets.leading)
+                            .padding(.trailing, insets.trailing)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .padding(.bottom, 30)
+                }
+                .scrollIndicators(.hidden)
+                .ignoresSafeArea(.container, edges: [.top, .horizontal])
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .top) {
+            HStack {
+                FloatingBackButton(identifier: "title-back")
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Theater.gutter)
+            .padding(.top, 8)
+            .frame(maxWidth: Theater.maxWidth)
+        }
+        .toolbarVisibility(.hidden, for: .navigationBar)
+        .theaterScreen()
+    }
+
+    private func detailContent(_ details: MovieDetails) -> some View {
+        VStack(alignment: .leading, spacing: 26) {
+            TitleHeader(item: details.item, tagline: details.tagline, genres: details.genres, runtime: details.runtime)
+                .padding(.horizontal, Theater.gutter)
+            TitleOverview(overview: details.item.overview)
+                .padding(.horizontal, Theater.gutter)
+            if !details.cast.isEmpty { CastSection(cast: details.cast) }
+            if let reviews = details.reviews, !reviews.items.isEmpty { ReviewPreview(id: id, page: reviews) }
+            if let recommendations = details.recommendations, !recommendations.items.isEmpty {
+                RelatedTitlesSection(kind: .recommendations, page: recommendations) {
+                    .movies(.related(id.value, .recommendations), $0)
+                }
+            }
+            if let similar = details.similar, !similar.items.isEmpty {
+                RelatedTitlesSection(kind: .similar, page: similar) {
+                    .movies(.related(id.value, .similar), $0)
+                }
+            }
+        }
+    }
+}
