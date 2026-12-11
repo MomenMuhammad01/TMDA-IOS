@@ -18,7 +18,6 @@ private struct PaginationTrigger<Item: Identifiable & Sendable>: ViewModifier wh
     let model: PagedModel<Item>
     let enabled: Bool
     let threshold: Double
-    let fetch: PagedModel<Item>.Fetch
 
     private struct PageRequest: Equatable, Sendable {
         let generation: UUID
@@ -51,7 +50,7 @@ private struct PaginationTrigger<Item: Identifiable & Sendable>: ViewModifier wh
             }
             .task(id: enabled ? request : nil) {
                 guard enabled, let target = request?.target else { return }
-                await model.loadAutomatically(page: target.page, generation: target.generation, fetch: fetch)
+                await model.loadAutomatically(page: target.page, generation: target.generation)
             }
     }
 }
@@ -62,7 +61,6 @@ struct PaginationStatus<Item: Identifiable & Sendable>: View where Item.ID: Send
     @State private var lastRetry = 0
 
     let model: PagedModel<Item>
-    let fetch: PagedModel<Item>.Fetch
 
     var body: some View {
         Group {
@@ -79,14 +77,14 @@ struct PaginationStatus<Item: Identifiable & Sendable>: View where Item.ID: Send
         .task(id: retry) {
             guard retry != lastRetry, model.error != nil else { return }
             lastRetry = retry
-            await model.loadNext(fetch: fetch)
+            await model.loadNext()
         }
     }
 }
 
 extension View {
     func paginated<Item>(by model: PagedModel<Item>, enabled: Bool = true,
-                         threshold: Double = ScrollPagination.threshold, fetch: @escaping PagedModel<Item>.Fetch) -> some View {
-        modifier(PaginationTrigger(model: model, enabled: enabled, threshold: threshold, fetch: fetch))
+                         threshold: Double = ScrollPagination.threshold) -> some View {
+        modifier(PaginationTrigger(model: model, enabled: enabled, threshold: threshold))
     }
 }

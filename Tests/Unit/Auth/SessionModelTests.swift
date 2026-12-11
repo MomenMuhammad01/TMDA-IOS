@@ -23,7 +23,7 @@ struct SessionModelTests {
         #expect(await transport.calls.count == 2)
     }
 
-    @MainActor @Test func failedAccountRestorationClearsAnInvalidSessionAndPrivateState() async throws {
+    @MainActor @Test func failedAccountRestorationClearsAnInvalidSession() async throws {
         let transport = RecordingTransport([
             .init(status: 401, json: #"{"success":false,"status_code":17}"#)
         ])
@@ -36,7 +36,6 @@ struct SessionModelTests {
         await model.restore()
         if case .guest = model.phase {} else { Issue.record("Expected guest after invalidation") }
         #expect(model.account == nil)
-        #expect(model.watchlist.membership(MediaID(kind: .movie, value: 7)) == nil)
         #expect(vault.read() == nil)
         #expect(model.error == AppError.rejected(http: 401, code: 17).messageKey)
     }
@@ -54,18 +53,16 @@ struct SessionModelTests {
         let session = transport.makeSessionModel(vault: vault, defaults: defaults)
         let id = MediaID(kind: .movie, value: 7)
 
+        let watchlist = WatchlistModel(repository: TMDBWatchlistRepository(client: transport.makeClient()), session: session)
         await session.restore()
-        try await session.watchlist.loadMembership(id, session: session)
-        #expect(session.watchlist.membership(id) == true)
-        let previousScope = session.watchlist.scope
+        try await watchlist.loadMembership(id)
+        #expect(watchlist.isSaved(id))
 
-        await #expect(throws: AppError.rejected(http: 401, code: 17)) {
-            try await session.watchlist.page(.movie, number: 1, language: .english, session: session, refresh: true)
-        }
+        await watchlist.loadList(.movie, language: .english)
 
         if case .guest = session.phase {} else { Issue.record("Expected guest after invalidation") }
-        #expect(session.watchlist.membership(id) == nil)
-        #expect(session.watchlist.scope != previousScope)
+        #expect(!watchlist.isSaved(id))
+        #expect(!watchlist.isListActive(language: .english))
         #expect(vault.read() == nil)
     }
 }

@@ -23,9 +23,8 @@ struct WatchlistButton: View {
 
     var body: some View {
         let session = services.session
-        let model = session.watchlist
-        let saved = session.account == nil ? nil : model.membership(id)
-        let remove = saved == true || placement == .savedCard
+        let model = services.watchlist
+        let remove = model.isSaved(id) || placement == .savedCard
         let saving = model.isUpdating(id)
         let size: CGFloat = placement == .detail ? 56 : 44
         let iconWidth: CGFloat = placement == .detail ? 30 : 20
@@ -37,9 +36,8 @@ struct WatchlistButton: View {
             }
             Task {
                 do {
-                    if try await model.setSaved(!remove, id: id, session: session) {
-                        feedback += 1
-                    }
+                    let changed = try await (remove ? model.remove(id) : model.save(id))
+                    if changed { feedback += 1 }
                 } catch is CancellationError {
                     return
                 } catch {
@@ -65,10 +63,10 @@ struct WatchlistButton: View {
         .accessibilityLabel(language.text(remove ? "Remove from Watchlist" : "Add to Watchlist"))
         .accessibilityIdentifier(placement == .card ? "card-watchlist-\(id.kind.rawValue)-\(id.value)" : placement.identifier)
         .sensoryFeedback(.success, trigger: feedback)
-        .task(id: model.scope) {
+        .task(id: model.sessionID) {
             problem = nil
             if placement == .detail {
-                try? await model.loadMembership(id, session: session)
+                try? await model.loadMembership(id)
             }
         }
         .alert(language.text("Watchlist"), isPresented: Binding(

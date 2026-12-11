@@ -1,16 +1,13 @@
 import SwiftUI
 
 struct SeasonScreen: View {
-    @Environment(AppServices.self) private var services
     @Environment(\.appLanguage) private var language
-    @State private var model = DetailModel<Season>()
+    @State var model: DetailModel<Season>
     let seriesID: Int
     let number: Int
 
     var body: some View {
-        LoadPanel(model: model) { language in
-            try await services.television.season(seriesID: seriesID, number: number, language: language)
-        } content: { season in
+        LoadPanel(model: model) { season in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 15) {
                     if let overview = season.overview?.nonBlank { Text(verbatim: overview) }

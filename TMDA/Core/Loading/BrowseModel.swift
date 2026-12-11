@@ -9,7 +9,15 @@ final class BrowseModel<Shelf: Hashable & Sendable> {
     private(set) var states: [Shelf: LoadState<Page<CatalogItem>>] = [:]
     @ObservationIgnored private var generation = UUID()
 
-    func load(_ shelves: [Shelf], language: AppLanguage, fetch: @escaping Fetch, refresh: Bool = false) async {
+    private let shelves: [Shelf]
+    private let fetch: Fetch
+
+    init(shelves: [Shelf], fetch: @escaping Fetch) {
+        self.shelves = shelves
+        self.fetch = fetch
+    }
+
+    func load(_ language: AppLanguage, refresh: Bool = false) async {
         guard !Task.isCancelled else { return }
         if self.language != language { states = [:] }
         self.language = language
@@ -23,6 +31,7 @@ final class BrowseModel<Shelf: Hashable & Sendable> {
         self.generation = generation
         for shelf in pending { states[shelf] = .loading }
 
+        let fetch = self.fetch
         await withTaskGroup(of: (Shelf, Result<Page<CatalogItem>, Error>).self) { group in
             for shelf in pending {
                 group.addTask {
@@ -50,7 +59,7 @@ final class BrowseModel<Shelf: Hashable & Sendable> {
         }
     }
 
-    func retry(_ shelf: Shelf, language: AppLanguage, fetch: Fetch) async {
+    func retry(_ shelf: Shelf, language: AppLanguage) async {
         guard self.language == language else { return }
         let generation = self.generation
         states[shelf] = .loading

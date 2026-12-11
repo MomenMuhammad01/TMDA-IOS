@@ -3,7 +3,6 @@ import SwiftUI
 struct LoadPanel<Value: Sendable, Content: View>: View {
     @Environment(\.appLanguage) private var language
     let model: DetailModel<Value>
-    let load: (AppLanguage) async throws -> Value
     @ViewBuilder let content: (Value) -> Content
     @State private var attempt = 0
 
@@ -24,7 +23,7 @@ struct LoadPanel<Value: Sendable, Content: View>: View {
             }
         }
         .task(id: LoadKey(language: language, attempt: attempt)) {
-            await model.load(language, attempt: attempt) { try await load(language) }
+            await model.load(language, attempt: attempt)
         }
     }
 

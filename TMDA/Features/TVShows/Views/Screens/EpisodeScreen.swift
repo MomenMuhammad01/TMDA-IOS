@@ -1,17 +1,12 @@
 import SwiftUI
 
 struct EpisodeScreen: View {
-    @Environment(AppServices.self) private var services
     @Environment(\.appLanguage) private var language
-    @State private var model = DetailModel<Episode>()
-    let seriesID: Int
-    let season: Int
+    @State var model: DetailModel<Episode>
     let number: Int
 
     var body: some View {
-        LoadPanel(model: model) { language in
-            try await services.television.episode(seriesID: seriesID, season: season, number: number, language: language)
-        } content: { episode in
+        LoadPanel(model: model) { episode in
             ScrollView {
                 VStack(alignment: .leading, spacing: 15) {
                     Artwork(path: episode.stillPath, kind: .still)

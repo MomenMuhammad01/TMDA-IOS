@@ -21,9 +21,9 @@ struct WatchlistScreen: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                WatchlistLibrary(session: session, kind: kind)
+                WatchlistLibrary(model: services.watchlist, kind: kind)
                     .id(language)
-                    .id(session.watchlist.scope)
+                    .id(services.watchlist.sessionID)
             }
         }
         .navigationTitle(language.text(kind == .movie ? "Movies Watchlist" : "TV Watchlist"))
@@ -34,13 +34,12 @@ struct WatchlistScreen: View {
 
 private struct WatchlistLibrary: View {
     @Environment(\.appLanguage) private var language
-    let session: SessionModel
+    let model: WatchlistModel
     let kind: MediaKind
 
     var body: some View {
-        let watchlist = session.watchlist
-        let list = watchlist.list(kind)
-        let active = watchlist.listLanguage == language
+        let list = model.list(kind)
+        let active = model.isListActive(language: language)
 
         ScrollView {
             if active {
@@ -52,19 +51,13 @@ private struct WatchlistLibrary: View {
                     )
                 }
                 PosterGrid(items: list.items, removeActions: true)
-                PaginationStatus(model: list, fetch: fetch)
+                PaginationStatus(model: list)
             }
         }
-        .paginated(by: list, enabled: active, fetch: fetch)
+        .paginated(by: list, enabled: active)
         .scrollIndicators(.hidden)
         .contentMargins(.all, Theater.gutter, for: .scrollContent)
-        .refreshable { await watchlist.loadList(kind, language: language, session: session, refresh: true) }
-        .task(id: list.generation) {
-            await watchlist.loadList(kind, language: language, session: session)
-        }
-    }
-
-    private func fetch(_ page: Int) async throws -> Page<CatalogItem> {
-        try await session.watchlist.page(kind, number: page, language: language, session: session, refresh: false)
+        .refreshable { await model.loadList(kind, language: language, refresh: true) }
+        .task { await model.loadList(kind, language: language) }
     }
 }

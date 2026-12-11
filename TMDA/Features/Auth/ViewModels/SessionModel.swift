@@ -14,9 +14,9 @@ final class SessionModel {
 
     private(set) var phase: Phase = .starting
     private(set) var error: String?
+    private(set) var credentialError: String?
     private(set) var guestError: String?
     private(set) var busy = false
-    let watchlist: WatchlistModel
 
     @ObservationIgnored private var guest: GuestSession?
     @ObservationIgnored private var guestRefreshRunning = false
@@ -25,11 +25,9 @@ final class SessionModel {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let guestPreference = "tmda.continuesAsGuest"
 
-    init(authentication: any AuthRepository, accounts: any AccountRepository,
-         watchlists: any WatchlistRepository, defaults: UserDefaults = .standard) {
+    init(authentication: any AuthRepository, accounts: any AccountRepository, defaults: UserDefaults = .standard) {
         self.authentication = authentication
         self.accounts = accounts
-        self.watchlist = WatchlistModel(repository: watchlists)
         self.defaults = defaults
     }
 
@@ -65,12 +63,28 @@ final class SessionModel {
         }
     }
 
+    enum Credential {
+        case username, password
+    }
+
+    func validateCredentials(username: String, password: String) -> Credential? {
+        let missing: Credential
+        if username.nonBlank == nil {
+            missing = .username
+        } else if password.isEmpty {
+            missing = .password
+        } else {
+            credentialError = nil
+            return nil
+        }
+        credentialError = "Enter your TMDB username and password."
+        return missing
+    }
+
     func signIn(username: String, password: String) async {
         guard !busy, account == nil else { return }
-        guard let username = username.nonBlank, !password.isEmpty else {
-            error = "Enter your TMDB username and password."
-            return
-        }
+        guard validateCredentials(username: username, password: password) == nil,
+              let username = username.nonBlank else { return }
 
         busy = true
         error = nil
@@ -82,7 +96,6 @@ final class SessionModel {
             guest = nil
             guestError = nil
             defaults.set(false, forKey: guestPreference)
-            watchlist.reset()
             phase = .account(session)
         } catch {
             if !(error is CancellationError) { self.error = error.tmdbMessageKey }
@@ -119,14 +132,13 @@ final class SessionModel {
     }
 
     func signOut(localOnly: Bool = false) async {
-        guard !busy, !watchlist.hasPendingWrites else { return }
+        guard !busy else { return }
         busy = true
         error = nil
         defer { busy = false }
 
         do {
             try await authentication.signOut(activeSessionID: account?.id, localOnly: localOnly)
-            watchlist.reset()
             defaults.set(true, forKey: guestPreference)
             phase = .guest
         } catch is CancellationError {
@@ -136,7 +148,16 @@ final class SessionModel {
         }
     }
 
-    func refreshProfile() async {
+    func refresh() async {
+        switch phase {
+        case .account: await refreshProfile()
+        case .guest: await refreshGuestIfNeeded()
+        case .restoring: await restore()
+        case .starting, .welcome: break
+        }
+    }
+
+    private func refreshProfile() async {
         guard let account, !busy else { return }
         busy = true
         error = nil
@@ -153,7 +174,10 @@ final class SessionModel {
         }
     }
 
-    func clearError() { error = nil }
+    func clearError() {
+        error = nil
+        credentialError = nil
+    }
 
     func handleAccountError(_ error: Error, sessionID: String) {
         guard account?.id == sessionID, (error as? AppError)?.sessionInvalid == true else { return }
@@ -163,12 +187,10 @@ final class SessionModel {
     private func invalidateSession() {
         do {
             try authentication.clearStoredSession()
-            watchlist.reset()
             defaults.set(true, forKey: guestPreference)
             phase = .guest
             error = AppError.rejected(http: 401, code: 17).messageKey
         } catch {
-            watchlist.reset()
             phase = .restoring
             self.error = error.tmdbMessageKey
         }

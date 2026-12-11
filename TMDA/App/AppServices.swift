@@ -4,33 +4,32 @@ import Observation
 @MainActor
 @Observable
 final class AppServices {
-    let movies: any MovieRepository
-    let television: any TVRepository
-    let people: any PeopleRepository
-    let search: any SearchRepository
-    let reviews: any ReviewRepository
-    let session: SessionModel
-    let artwork = ArtworkStore()
-    private(set) var images = ImageConfiguration.fallback
-    @ObservationIgnored private var didLoadImages = false
+    private let movies: any MovieRepository
+    private let television: any TVRepository
+    private let people: any PeopleRepository
+    private let search: any SearchRepository
+    private let reviews: any ReviewRepository
 
-    private let client: AppClient
+    let session: SessionModel
+    let watchlist: WatchlistModel
+    let artwork: ArtworkModel
 
     private init(client: AppClient) {
         let accounts = TMDBAccountRepository(client: client)
-        self.client = client
         movies = TMDBMovieRepository(client: client)
         television = TMDBTVRepository(client: client)
         people = TMDBPeopleRepository(client: client)
         search = TMDBSearchRepository(client: client)
         reviews = TMDBReviewRepository(client: client)
-        session = SessionModel(
+        let session = SessionModel(
             authentication: TMDBAuthRepository(
                 client: client, accounts: accounts, vault: KeychainSessionVault()
             ),
-            accounts: accounts,
-            watchlists: TMDBWatchlistRepository(client: client)
+            accounts: accounts
         )
+        self.session = session
+        watchlist = WatchlistModel(repository: TMDBWatchlistRepository(client: client), session: session)
+        artwork = ArtworkModel(configuration: TMDBImageConfigurationRepository(client: client))
     }
 
     static func make() -> AppServices {
@@ -55,16 +54,51 @@ final class AppServices {
         return AppServices(client: client)
     }
 
-    func loadImageConfiguration() async {
-        guard !didLoadImages else { return }
-        didLoadImages = true
-        do {
-            struct Configuration: Decodable { let images: ImageConfiguration }
-            let response: Configuration = try await client.send(TMDBAPI.request("configuration"))
-            try Task.checkCancellation()
-            images = response.images
-        } catch {
-            didLoadImages = false
-        }
+    func movieBrowseModel() -> BrowseModel<MovieShelf> {
+        BrowseModel(repository: movies)
+    }
+
+    func televisionBrowseModel() -> BrowseModel<TVShelf> {
+        BrowseModel(repository: television)
+    }
+
+    func movieLibraryModel(
+        source: CatalogSource<MovieShelf>, initial: LocalizedPage<CatalogItem>
+    ) -> LocalizedListModel<CatalogItem> {
+        LocalizedListModel(source: source, initial: initial, repository: movies)
+    }
+
+    func televisionLibraryModel(
+        source: CatalogSource<TVShelf>, initial: LocalizedPage<CatalogItem>
+    ) -> LocalizedListModel<CatalogItem> {
+        LocalizedListModel(source: source, initial: initial, repository: television)
+    }
+
+    func movieDetailsModel(id: Int) -> DetailModel<MovieDetails> {
+        DetailModel(id: id, repository: movies)
+    }
+
+    func televisionDetailsModel(id: Int) -> DetailModel<TVDetails> {
+        DetailModel(id: id, repository: television)
+    }
+
+    func personModel(id: Int) -> DetailModel<PersonDetails> {
+        DetailModel(id: id, repository: people)
+    }
+
+    func seasonModel(series: Int, number: Int) -> DetailModel<Season> {
+        DetailModel(series: series, number: number, repository: television)
+    }
+
+    func episodeModel(series: Int, season: Int, number: Int) -> DetailModel<Episode> {
+        DetailModel(series: series, season: season, number: number, repository: television)
+    }
+
+    func reviewsModel(id: MediaID, initial: LocalizedPage<Review>) -> LocalizedListModel<Review> {
+        LocalizedListModel(id: id, initial: initial, repository: reviews)
+    }
+
+    func searchModel() -> SearchModel {
+        SearchModel(repository: search)
     }
 }

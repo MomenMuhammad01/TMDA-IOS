@@ -13,10 +13,20 @@ final class SearchModel {
     let results = PagedModel<CatalogItem>()
     private(set) var activeScope: Scope?
 
-    func search(_ scope: Scope, repository: any SearchRepository) async {
+    private let repository: any SearchRepository
+
+    init(repository: any SearchRepository) {
+        self.repository = repository
+    }
+
+    func search(_ scope: Scope) async {
         guard !Task.isCancelled else { return }
+        let repository = self.repository
+        let fetch: PagedModel<CatalogItem>.Fetch = { page in
+            try await repository.search(scope.query, kind: scope.kind, page: page, language: scope.language)
+        }
         if activeScope == scope {
-            await results.resume { page in try await self.fetch(scope, page: page, repository: repository) }
+            await results.resume(fetch: fetch)
             return
         }
         results.reset()
@@ -31,12 +41,6 @@ final class SearchModel {
         }
 
         activeScope = scope
-        await results.start { page in
-            try await self.fetch(scope, page: page, repository: repository)
-        }
-    }
-
-    func fetch(_ scope: Scope, page: Int, repository: any SearchRepository) async throws -> Page<CatalogItem> {
-        try await repository.search(scope.query, kind: scope.kind, page: page, language: scope.language)
+        await results.start(fetch: fetch)
     }
 }

@@ -11,12 +11,14 @@ final class PagedModel<Item: Identifiable & Sendable> where Item.ID: Sendable {
     private(set) var loading = false
     private(set) var error: String?
     private(set) var generation = UUID()
+    @ObservationIgnored private var fetch: Fetch?
     @ObservationIgnored private var request: Task<Page<Item>, Error>?
     @ObservationIgnored private var identities = Set<Item.ID>()
 
     func reset() {
         request?.cancel()
         request = nil
+        fetch = nil
         generation = UUID()
         items = []
         identities = []
@@ -28,26 +30,28 @@ final class PagedModel<Item: Identifiable & Sendable> where Item.ID: Sendable {
     func start(initial: Page<Item>? = nil, fetch: @escaping Fetch) async {
         guard !Task.isCancelled else { return }
         reset()
+        self.fetch = fetch
         if let initial, initial.number == 1 {
             apply(initial)
         } else {
-            await loadNext(fetch: fetch)
+            await loadNext()
         }
     }
 
     func resume(fetch: @escaping Fetch) async {
-        guard next == 1, error == nil else { return }
-        await loadNext(fetch: fetch)
+        guard next == 1, error == nil, !loading, !Task.isCancelled else { return }
+        self.fetch = fetch
+        await loadNext()
     }
 
-    func loadAutomatically(page: Int, generation: UUID, fetch: @escaping Fetch) async {
+    func loadAutomatically(page: Int, generation: UUID) async {
         guard self.generation == generation, next == page, page > 1, error == nil else { return }
-        await loadNext(fetch: fetch)
+        await loadNext()
     }
 
-    func loadNext(fetch: @escaping Fetch) async {
+    func loadNext() async {
         guard !loading, !Task.isCancelled else { return }
-        guard var number = next else { return }
+        guard var number = next, let fetch else { return }
         let generation = self.generation
         loading = true
         error = nil
@@ -81,10 +85,6 @@ final class PagedModel<Item: Identifiable & Sendable> where Item.ID: Sendable {
                 self.error = error.tmdbMessageKey
             }
         }
-    }
-
-    func remove(id: Item.ID) {
-        if identities.remove(id) != nil { items.removeAll { $0.id == id } }
     }
 
     private func requestPage(_ number: Int, fetch: @escaping Fetch) async throws -> Page<Item> {

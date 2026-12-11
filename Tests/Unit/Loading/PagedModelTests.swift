@@ -3,14 +3,19 @@ import Testing
 
 struct PagedModelTests {
     @MainActor @Test func pageRetainsItemsAfterFailureAndDeduplicatesOnRetry() async {
-        struct Row: Identifiable, Sendable { let id: Int }
         let model = PagedModel<Row>()
-        await model.start { _ in Page(items: [Row(id: 1)], number: 1, total: 2) }
-        await model.loadNext { _ in throw AppError.offline }
+        var attempts = 0
+        await model.start { page in
+            if page == 1 { return Page(items: [Row(id: 1)], number: 1, total: 2) }
+            attempts += 1
+            if attempts == 1 { throw AppError.offline }
+            return Page(items: [Row(id: 1), Row(id: 2)], number: page, total: 2)
+        }
+        await model.loadNext()
         #expect(model.items.map(\.id) == [1])
         #expect(model.next == 2)
         #expect(model.error != nil)
-        await model.loadNext { page in Page(items: [Row(id: 1), Row(id: 2)], number: page, total: 2) }
+        await model.loadNext()
         #expect(model.items.map(\.id) == [1, 2])
         #expect(model.next == nil)
         #expect(model.error == nil)
@@ -18,7 +23,6 @@ struct PagedModelTests {
     }
 
     @MainActor @Test func resetDiscardsAnOlderPageThatFinishesLate() async {
-        struct Row: Identifiable, Sendable { let id: Int }
         let model = PagedModel<Row>()
         let oldRequest = AsyncStream<Void>.makeStream()
         let started = AsyncStream<Void>.makeStream()
@@ -37,9 +41,7 @@ struct PagedModelTests {
         await previous.value
         #expect(model.items.map(\.id) == [2])
     }
-}
 
-extension PagedModelTests {
     @MainActor @Test func reusesSeedAndOnlyRequestsTheNextPage() async {
         let model = PagedModel<Row>()
         var requests: [Int] = []
@@ -52,8 +54,8 @@ extension PagedModelTests {
         await model.resume(fetch: fetch)
         #expect(requests.isEmpty)
         #expect(model.items.map(\.id) == [1])
-        await model.loadAutomatically(page: 2, generation: model.generation, fetch: fetch)
-        await model.loadAutomatically(page: 2, generation: model.generation, fetch: fetch)
+        await model.loadAutomatically(page: 2, generation: model.generation)
+        await model.loadAutomatically(page: 2, generation: model.generation)
         #expect(requests == [2])
         #expect(model.items.map(\.id) == [1, 2])
         #expect(model.next == nil)
@@ -75,33 +77,30 @@ extension PagedModelTests {
 
     @MainActor @Test func automaticRequestIsSingleFlightAndExplicitRetryClearsError() async {
         let model = PagedModel<Row>()
-        await model.start(initial: Page(items: [Row(id: 1)], number: 1, total: 3)) { _ in
-            throw AppError.invalidResponse
-        }
         let started = AsyncStream<Void>.makeStream()
         let response = AsyncStream<Void>.makeStream()
-        let generation = model.generation
-        let first = Task {
-            await model.loadAutomatically(page: 2, generation: generation) { _ in
+        var requests = 0
+        await model.start(initial: Page(items: [Row(id: 1)], number: 1, total: 3)) { number in
+            requests += 1
+            if requests == 1 {
                 started.continuation.yield()
                 for await _ in response.stream { break }
                 throw AppError.offline
             }
+            return Page(items: [Row(id: 2)], number: number, total: 3)
         }
+        let generation = model.generation
+        let first = Task { await model.loadAutomatically(page: 2, generation: generation) }
         for await _ in started.stream { break }
-        var unexpected = 0
-        let duplicate: PagedModel<Row>.Fetch = { number in
-            unexpected += 1
-            return Page(items: [], number: number, total: 3)
-        }
-        await model.loadAutomatically(page: 2, generation: generation, fetch: duplicate)
+        await model.loadAutomatically(page: 2, generation: generation)
         response.continuation.yield()
         await first.value
-        await model.loadAutomatically(page: 2, generation: generation, fetch: duplicate)
-        #expect(unexpected == 0)
+        await model.loadAutomatically(page: 2, generation: generation)
+        #expect(requests == 1)
         #expect(model.items.map(\.id) == [1])
         #expect(model.error != nil)
-        await model.loadNext { Page(items: [Row(id: 2)], number: $0, total: 3) }
+        await model.loadNext()
+        #expect(requests == 2)
         #expect(model.error == nil)
         #expect(model.next == 3)
     }
@@ -128,9 +127,10 @@ extension PagedModelTests {
 
     @MainActor @Test func duplicateOnlyPagesStopAndRetainTheirRetryCursor() async {
         let model = PagedModel<Row>()
-        let duplicate: PagedModel<Row>.Fetch = { Page(items: [Row(id: 1)], number: $0, total: 6) }
-        await model.start(initial: Page(items: [Row(id: 1)], number: 1, total: 6), fetch: duplicate)
-        await model.loadAutomatically(page: 2, generation: model.generation, fetch: duplicate)
+        await model.start(initial: Page(items: [Row(id: 1)], number: 1, total: 6)) {
+            Page(items: [Row(id: 1)], number: $0, total: 6)
+        }
+        await model.loadAutomatically(page: 2, generation: model.generation)
         #expect(model.items.map(\.id) == [1])
         #expect(model.next == 4)
         #expect(model.error != nil)

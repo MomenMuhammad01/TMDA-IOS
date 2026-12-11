@@ -1,15 +1,11 @@
 import SwiftUI
 
 struct PersonScreen: View {
-    @Environment(AppServices.self) private var services
     @Environment(\.appLanguage) private var language
-    @State private var model = DetailModel<PersonDetails>()
-    let id: Int
+    @State var model: DetailModel<PersonDetails>
 
     var body: some View {
-        LoadPanel(model: model) { language in
-            try await services.people.person(id, language: language)
-        } content: { person in
+        LoadPanel(model: model) { person in
             ScrollView {
                 VStack(alignment: .leading, spacing: 25) {
                     ViewThatFits(in: .horizontal) {

@@ -62,7 +62,7 @@ struct ContentView: View {
             await services.session.restore()
         }
         .task {
-            await services.loadImageConfiguration()
+            await services.artwork.loadConfiguration()
         }
         .task(id: scenePhase) {
             if scenePhase == .active { await services.session.refreshGuestIfNeeded() }
@@ -70,14 +70,9 @@ struct ContentView: View {
         .task(id: isGuest) {
             if isGuest { await services.session.refreshGuestIfNeeded() }
         }
-        .task(id: WatchlistScope(session: services.session.account?.id, language: language)) {
-            await services.session.watchlist.synchronize(language: language, session: services.session)
+        .task(id: services.watchlist.sessionID) {
+            await services.watchlist.refreshMembership(language: language)
         }
-    }
-
-    private struct WatchlistScope: Equatable {
-        let session: String?
-        let language: AppLanguage
     }
 
     private var isGuest: Bool {
@@ -89,24 +84,24 @@ struct ContentView: View {
         TabView(selection: $selection) {
             Tab(value: .movies) {
                 NavigationStack {
-                    MoviesScreen(isActive: canPlayFeatured(in: .movies))
-                        .appTabRoot()
+                    MoviesScreen(model: services.movieBrowseModel(), isActive: canPlayFeatured(in: .movies))
+                        .appTabRoot(services: services)
                 }
             } label: {
                 tabLabel("Movies", symbol: "film")
             }
             Tab(value: .television) {
                 NavigationStack {
-                    TVShowsScreen(isActive: canPlayFeatured(in: .television))
-                        .appTabRoot()
+                    TVShowsScreen(model: services.televisionBrowseModel(), isActive: canPlayFeatured(in: .television))
+                        .appTabRoot(services: services)
                 }
             } label: {
                 tabLabel("TV Shows", symbol: "tv")
             }
             Tab(value: .search) {
                 NavigationStack {
-                    SearchScreen(query: $searchText)
-                        .appTabRoot()
+                    SearchScreen(query: $searchText, model: services.searchModel())
+                        .appTabRoot(services: services)
                 }
             } label: {
                 tabLabel("Search", symbol: "magnifyingglass")
@@ -114,7 +109,7 @@ struct ContentView: View {
             Tab(value: .profile) {
                 NavigationStack {
                     AccountScreen(selectedLanguage: $language, appearance: $appearance)
-                        .appTabRoot()
+                        .appTabRoot(services: services)
                 }
             } label: {
                 tabLabel("Profile", symbol: "person.crop.circle")

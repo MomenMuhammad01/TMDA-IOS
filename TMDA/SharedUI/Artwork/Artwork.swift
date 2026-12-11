@@ -27,8 +27,8 @@ struct Artwork: View {
             let width = min(1_536, Int(max(1, geometry.size.width) * scale))
             let pixels = ArtworkStore.renderBucket(Int(max(1, max(geometry.size.width, geometry.size.height)) * scale))
             let request = Request(
-                primary: services.images.url(for: path, kind: kind, pixels: width),
-                fallback: services.images.url(for: fallbackPath, kind: fallbackKind, pixels: width),
+                primary: services.artwork.images.url(for: path, kind: kind, pixels: width),
+                fallback: services.artwork.images.url(for: fallbackPath, kind: fallbackKind, pixels: width),
                 pixels: pixels
             )
             ZStack {
@@ -51,13 +51,9 @@ struct Artwork: View {
             .clipped()
             .task(id: request) {
                 guard loaded?.request != request else { return }
-                var image: UIImage?
-                if let primary = request.primary {
-                    image = await services.artwork.image(at: primary, maxPixels: request.pixels)
-                }
-                if image == nil, !Task.isCancelled, let fallback = request.fallback, fallback != request.primary {
-                    image = await services.artwork.image(at: fallback, maxPixels: request.pixels)
-                }
+                let image = await services.artwork.image(
+                    primary: request.primary, fallback: request.fallback, pixels: request.pixels
+                )
                 guard !Task.isCancelled, let image else { return }
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) {
                     loaded = Loaded(request: request, image: image)

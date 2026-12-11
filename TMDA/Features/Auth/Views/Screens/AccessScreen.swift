@@ -7,7 +7,6 @@ struct AccessScreen: View {
     @FocusState private var focus: Field?
     @State private var username = ""
     @State private var password = ""
-    @State private var validation: String?
     let isWelcome: Bool
     let dismiss: () -> Void
 
@@ -18,7 +17,7 @@ struct AccessScreen: View {
             VStack(alignment: .leading, spacing: 22) {
                 heading
                 fields
-                if let error = validation ?? services.session.error {
+                if let error = services.session.credentialError ?? services.session.error {
                     Label(language.text(error), systemImage: "exclamationmark.circle")
                         .font(.subheadline)
                         .foregroundStyle(Theater.secondaryAccent)
@@ -123,9 +122,9 @@ struct AccessScreen: View {
             }
         }
         .disabled(services.session.busy)
-        .onChange(of: username) { _, _ in clearErrors() }
+        .onChange(of: username) { _, _ in services.session.clearError() }
         .onChange(of: password) { _, _ in
-            if !password.isEmpty { clearErrors() }
+            if !password.isEmpty { services.session.clearError() }
         }
     }
 
@@ -164,26 +163,19 @@ struct AccessScreen: View {
 
     private func submit() {
         guard !services.session.busy else { return }
-        guard username.nonBlank != nil, !password.isEmpty else {
-            validation = "Enter your TMDB username and password."
-            focus = username.nonBlank == nil ? .username : .password
+        if let missing = services.session.validateCredentials(username: username, password: password) {
+            focus = missing == .username ? .username : .password
             return
         }
 
         let submittedUsername = username
         let submittedPassword = password
         focus = nil
-        validation = nil
         password = ""
         Task {
             await services.session.signIn(username: submittedUsername, password: submittedPassword)
             if services.session.account != nil { dismiss() }
         }
-    }
-
-    private func clearErrors() {
-        validation = nil
-        services.session.clearError()
     }
 }
 

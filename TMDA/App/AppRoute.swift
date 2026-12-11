@@ -3,8 +3,8 @@ import UIKit
 
 enum AppRoute: Hashable {
     case item(MediaID)
-    case movies(SeeAllMoviesScreen.Source, LocalizedPage<CatalogItem>)
-    case television(SeeAllTVShowsScreen.Source, LocalizedPage<CatalogItem>)
+    case movies(CatalogSource<MovieShelf>, LocalizedPage<CatalogItem>)
+    case television(CatalogSource<TVShelf>, LocalizedPage<CatalogItem>)
     case reviews(MediaID, LocalizedPage<Review>)
     case seasons(seriesID: Int, summaries: [SeasonSummary])
     case season(Int, Int)
@@ -14,7 +14,8 @@ enum AppRoute: Hashable {
 }
 
 extension View {
-    func appTabRoot() -> some View {
+    @MainActor
+    func appTabRoot(services: AppServices) -> some View {
         navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .navigationBar)
         .overlay(alignment: .bottom) { TabBarLighting() }
@@ -23,22 +24,22 @@ extension View {
                 switch route {
                 case .item(let id):
                     switch id.kind {
-                    case .movie: MovieDetailsScreen(id: id.value)
-                    case .tv: TVDetailsScreen(id: id.value)
-                    case .person: PersonScreen(id: id.value)
+                    case .movie: MovieDetailsScreen(model: services.movieDetailsModel(id: id.value), id: id)
+                    case .tv: TVDetailsScreen(model: services.televisionDetailsModel(id: id.value), id: id)
+                    case .person: PersonScreen(model: services.personModel(id: id.value))
                     }
                 case .movies(let source, let initial):
-                    SeeAllMoviesScreen(source: source, initial: initial)
+                    SeeAllMoviesScreen(model: services.movieLibraryModel(source: source, initial: initial), source: source)
                 case .television(let source, let initial):
-                    SeeAllTVShowsScreen(source: source, initial: initial)
+                    SeeAllTVShowsScreen(model: services.televisionLibraryModel(source: source, initial: initial), source: source)
                 case .reviews(let id, let initial):
-                    ReviewsScreen(id: id, initial: initial)
+                    ReviewsScreen(model: services.reviewsModel(id: id, initial: initial))
                 case .seasons(let seriesID, let summaries):
                     SeasonsScreen(seriesID: seriesID, seasons: summaries)
                 case .season(let series, let number):
-                    SeasonScreen(seriesID: series, number: number)
+                    SeasonScreen(model: services.seasonModel(series: series, number: number), seriesID: series, number: number)
                 case .episode(let series, let season, let episode):
-                    EpisodeScreen(seriesID: series, season: season, number: episode)
+                    EpisodeScreen(model: services.episodeModel(series: series, season: season, number: episode), number: episode)
                 case .watchlist(let kind):
                     WatchlistScreen(kind: kind)
                 case .about:

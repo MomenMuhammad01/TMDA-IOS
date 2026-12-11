@@ -46,14 +46,8 @@ struct AccountScreen: View {
             .preferredColorScheme(appearance.colorScheme)
         }
         .refreshable {
-            switch services.session.phase {
-            case .account:
-                await services.session.refreshProfile()
-                await services.session.watchlist.synchronize(language: language, session: services.session)
-            case .guest: await services.session.refreshGuestIfNeeded()
-            case .restoring: await services.session.restore()
-            default: break
-            }
+            await services.session.refresh()
+            await services.watchlist.refreshMembership(language: language, refreshLists: true)
         }
         .confirmationDialog(language.text("Sign Out"), isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button(language.text("Sign Out"), role: .destructive) {
@@ -84,7 +78,7 @@ struct AccountScreen: View {
                         .frame(minHeight: 30)
                 }
                 .buttonStyle(.bordered)
-                .disabled(services.session.busy || services.session.watchlist.hasPendingWrites)
+                .disabled(services.session.busy || services.watchlist.hasPendingWrites)
                 .accessibilityIdentifier("sign-out")
             case .restoring:
                 Label(language.text("Restore Your Session"), systemImage: "person.crop.circle.badge.clock")

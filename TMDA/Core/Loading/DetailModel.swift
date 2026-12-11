@@ -15,7 +15,13 @@ final class DetailModel<Value: Sendable> {
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var completedAttempt: Int?
 
-    func load(_ language: AppLanguage, attempt: Int = 0, fetch: () async throws -> Value) async {
+    private let fetch: (AppLanguage) async throws -> Value
+
+    init(fetch: @escaping (AppLanguage) async throws -> Value) {
+        self.fetch = fetch
+    }
+
+    func load(_ language: AppLanguage, attempt: Int = 0) async {
         guard !Task.isCancelled else { return }
         if self.language == language, completedAttempt == attempt { return }
         let generation = UUID()
@@ -24,7 +30,7 @@ final class DetailModel<Value: Sendable> {
         state = .loading
         completedAttempt = nil
         do {
-            let value = try await fetch()
+            let value = try await fetch(language)
             try Task.checkCancellation()
             guard self.generation == generation else { return }
             state = .loaded(value)

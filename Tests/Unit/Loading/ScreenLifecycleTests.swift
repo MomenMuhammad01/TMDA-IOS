@@ -3,29 +3,29 @@ import Testing
 
 struct ScreenLifecycleTests {
     @MainActor @Test func detailsResumeAfterCancellationAndKeepSuccessfulState() async {
-        let model = DetailModel<Int>()
         let started = AsyncStream<Void>.makeStream()
-        let request = Task {
-            await model.load(.english) {
+        var calls: [AppLanguage] = []
+        let model = DetailModel<Int> { language in
+            calls.append(language)
+            if calls.count == 1 {
                 started.continuation.yield()
                 try await Task.sleep(for: .seconds(60))
-                return 0
             }
+            return language == .english ? 1 : 2
         }
+        let request = Task { await model.load(.english) }
         for await _ in started.stream { break }
         request.cancel()
         await request.value
-        await model.load(.english) { 1 }
-        await model.load(.english) {
-            Issue.record("Same-language return unexpectedly loaded details again")
-            return 0
-        }
+        await model.load(.english)
+        await model.load(.english)
+        #expect(calls == [.english, .english])
         if case .loaded(let value) = model.state {
             #expect(value == 1)
         } else {
             Issue.record("Details did not recover")
         }
-        await model.load(.arabic) { 2 }
+        await model.load(.arabic)
         if case .loaded(let value) = model.state {
             #expect(value == 2)
         } else {
@@ -49,26 +49,32 @@ struct ScreenLifecycleTests {
 extension ScreenLifecycleTests {
     @MainActor @Test func interruptedBrowseOnlyRecoversUnfinishedShelves() async {
         let started = AsyncStream<Void>.makeStream()
-        let transport = RecordingTransport([
-            .init(json: #"{"page":1,"total_pages":2,"results":[{"id":1}]}"#),
+        let upcoming = RecordingTransport([
+            .init(json: #"{"page":1,"total_pages":2,"results":[{"id":1}]}"#)
+        ])
+        let popular = RecordingTransport([
             .init(json: #"{"page":1,"total_pages":2,"results":[{"id":2}]}"#) {
                 started.continuation.yield()
                 try await Task.sleep(for: .seconds(60))
             },
             .init(json: #"{"page":1,"total_pages":2,"results":[{"id":3}]}"#)
         ])
-        let repository = TMDBMovieRepository(client: transport.makeClient())
-        let load: BrowseModel<MovieShelf>.Fetch = { shelf, language, refresh in
-            try await repository.shelf(shelf, page: 1, language: language, refresh: refresh)
+        let upcomingRepository = TMDBMovieRepository(client: upcoming.makeClient())
+        let popularRepository = TMDBMovieRepository(client: popular.makeClient())
+        let model = BrowseModel(shelves: [MovieShelf.upcoming, .popularMovies]) { shelf, language, refresh in
+            let repository = shelf == .upcoming ? upcomingRepository : popularRepository
+            return try await repository.shelf(shelf, page: 1, language: language, refresh: refresh)
         }
-        let model = BrowseModel<MovieShelf>()
-        await model.load([.upcoming], language: .english, fetch: load)
-        let pending = Task { await model.load([.popularMovies], language: .english, fetch: load) }
+        let pending = Task { await model.load(.english) }
         for await _ in started.stream { break }
+        for _ in 0..<100 {
+            if case .loaded = model.states[.upcoming] { break }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
         pending.cancel()
         await pending.value
 
-        await model.load([.upcoming, .popularMovies], language: .english, fetch: load)
+        await model.load(.english)
         if case .loaded(let page) = model.states[.upcoming] {
             #expect(page.items.first?.id.value == 1)
             #expect(page.next == 2)
@@ -80,6 +86,7 @@ extension ScreenLifecycleTests {
         } else {
             Issue.record("Interrupted shelf did not recover")
         }
-        #expect(await transport.calls.count == 3)
+        #expect(await upcoming.calls.count == 1)
+        #expect(await popular.calls.count == 2)
     }
 }

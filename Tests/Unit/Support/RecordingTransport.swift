@@ -42,7 +42,6 @@ actor RecordingTransport: AppTransport {
         return SessionModel(
             authentication: makeAuthRepository(vault: vault),
             accounts: TMDBAccountRepository(client: client),
-            watchlists: TMDBWatchlistRepository(client: client),
             defaults: defaults
         )
     }

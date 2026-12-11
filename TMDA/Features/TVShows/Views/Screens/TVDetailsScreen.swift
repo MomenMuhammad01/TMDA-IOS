@@ -1,18 +1,11 @@
 import SwiftUI
 
 struct TVDetailsScreen: View {
-    @Environment(AppServices.self) private var services
-    @State private var model = DetailModel<TVDetails>()
-    private let id: MediaID
-
-    init(id: Int) {
-        self.id = MediaID(kind: .tv, value: id)
-    }
+    @State var model: DetailModel<TVDetails>
+    let id: MediaID
 
     var body: some View {
-        LoadPanel(model: model) { language in
-            try await services.television.details(id.value, language: language)
-        } content: { details in
+        LoadPanel(model: model) { details in
             GeometryReader { viewport in
                 let insets = viewport.safeAreaInsets
                 let viewportHeight = viewport.size.height + insets.top + insets.bottom

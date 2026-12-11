@@ -1,249 +1,175 @@
-import Foundation
 import Observation
 
 @MainActor
 @Observable
 final class WatchlistModel {
-    private(set) var scope = UUID()
-    private(set) var listLanguage: AppLanguage?
+    private var listLanguage: AppLanguage?
     private let movies = PagedModel<CatalogItem>()
     private let television = PagedModel<CatalogItem>()
-    private var savedIDs = Set<MediaID>()
-    private var unsavedIDs = Set<MediaID>()
-    private var completeKinds = Set<MediaKind>()
-    private var pendingWrites: [MediaID: Task<Void, Error>] = [:]
-    private var syncTask: Task<Void, Never>?
-    @ObservationIgnored private var syncID = UUID()
-    @ObservationIgnored private var membershipVersions: [MediaKind: UUID] = [:]
-    @ObservationIgnored private var checking = Set<MediaID>()
-    @ObservationIgnored private var firstPages: [MediaKind: LocalizedPage<CatalogItem>] = [:]
+    private var loadedSessionID: String?
+    private var membership: [MediaID: Bool] = [:]
+    private var updating = Set<MediaID>()
+    @ObservationIgnored private var membershipTask: Task<Void, Never>?
     private let repository: any WatchlistRepository
+    private let session: SessionModel
 
-    init(repository: any WatchlistRepository) {
+    init(repository: any WatchlistRepository, session: SessionModel) {
         self.repository = repository
+        self.session = session
     }
 
-    var hasPendingWrites: Bool { !pendingWrites.isEmpty }
+    var sessionID: String? { session.account?.id }
+    var hasPendingWrites: Bool { loadedSessionID == sessionID && !updating.isEmpty }
 
-    func isUpdating(_ id: MediaID) -> Bool { pendingWrites[id] != nil }
+    func isUpdating(_ id: MediaID) -> Bool {
+        loadedSessionID == sessionID && updating.contains(id)
+    }
 
-    func membership(_ id: MediaID) -> Bool? {
-        if savedIDs.contains(id) { return true }
-        return unsavedIDs.contains(id) || completeKinds.contains(id.kind) ? false : nil
+    func isSaved(_ id: MediaID) -> Bool {
+        loadedSessionID == sessionID && membership[id] == true
+    }
+
+    func isListActive(language: AppLanguage) -> Bool {
+        sessionID != nil && loadedSessionID == sessionID && listLanguage == language
     }
 
     func list(_ kind: MediaKind) -> PagedModel<CatalogItem> {
         kind == .movie ? movies : television
     }
 
-    func loadList(_ kind: MediaKind, language: AppLanguage, session: SessionModel, refresh: Bool = false) async {
-        guard !Task.isCancelled else { return }
+    func loadList(_ kind: MediaKind, language: AppLanguage, refresh: Bool = false) async {
+        guard !Task.isCancelled, let account = currentAccount() else { return }
+        let pages = list(kind)
         if listLanguage != language {
-            if listLanguage != nil {
-                movies.reset()
-                television.reset()
-            }
+            movies.reset()
+            television.reset()
             listLanguage = language
         }
-        let model = list(kind)
         if refresh {
-            await model.start { try await self.page(kind, number: $0, language: language, session: session, refresh: true) }
-        } else {
-            await model.resume { try await self.page(kind, number: $0, language: language, session: session, refresh: false) }
+            membershipTask?.cancel()
+            membership = membership.filter { $0.key.kind != kind }
+            pages.reset()
+        }
+        await pages.resume { [weak self] number in
+            guard let self else { throw CancellationError() }
+            let page = try await self.fetchPage(kind, number: number, language: language, account: account)
+            for item in page.items where self.membership[item.id] != true {
+                self.membership[item.id] = true
+            }
+            return page
         }
     }
 
-    func synchronize(_ kinds: [MediaKind] = [.movie, .tv], language: AppLanguage, session: SessionModel) async {
-        guard let account = session.account, !Task.isCancelled else { return }
-        syncTask?.cancel()
-        let syncID = UUID()
-        self.syncID = syncID
-        for kind in kinds {
-            invalidateMembership(kind)
-            list(kind).reset()
+    func refreshMembership(language: AppLanguage, refreshLists: Bool = false) async {
+        guard !Task.isCancelled, let account = currentAccount() else { return }
+        membershipTask?.cancel()
+        if refreshLists {
+            membership.removeAll()
+            movies.reset()
+            television.reset()
         }
-        let versions = membershipVersions
-
         let task = Task {
-            for kind in kinds {
-                guard !Task.isCancelled else { return }
-                do {
-                    try await sync(kind, language: language, account: account, version: versions[kind])
-                } catch is CancellationError {
-                    return
-                } catch {
-                    guard !Task.isCancelled else { return }
-                    session.handleAccountError(error, sessionID: account.id)
+            for kind in [MediaKind.movie, .tv] {
+                // Warm card indicators with a bounded read of the most recent saves.
+                // The library loads further pages as the user scrolls.
+                for number in 1...8 {
+                    do {
+                        let page = try await fetchPage(kind, number: number, language: language, account: account)
+                        for item in page.items where membership[item.id] == nil {
+                            membership[item.id] = true
+                        }
+                        if page.next == nil { break }
+                    } catch {
+                        break
+                    }
                 }
             }
         }
-        syncTask = task
+        membershipTask = task
         await withTaskCancellationHandler {
             await task.value
         } onCancel: {
             task.cancel()
         }
-        if self.syncID == syncID { syncTask = nil }
     }
 
-    func page(_ kind: MediaKind, number: Int, language: AppLanguage, session: SessionModel, refresh: Bool) async throws -> Page<CatalogItem> {
-        try Task.checkCancellation()
-        guard let account = session.account else { throw CancellationError() }
-        if number == 1 {
-            if refresh {
-                invalidateMembership(kind)
-            } else if let cached = firstPages[kind], cached.language == language {
-                return cached.page
-            }
-        }
-
-        let scope = self.scope
-        let version = membershipVersions[kind]
-        do {
-            let page = try await repository.watchlist(kind, session: account, page: number, language: language)
-            try Task.checkCancellation()
-            guard scope == self.scope else { throw CancellationError() }
-            guard page.number == number else { throw AppError.invalidResponse }
-
-            if version == membershipVersions[kind] {
-                let ids = Set(page.items.map(\.id))
-                if number == 1, page.total <= 1 {
-                    replaceMembership(kind, with: ids)
-                } else {
-                    rememberSaved(ids)
-                }
-                if number == 1 { firstPages[kind] = LocalizedPage(page: page, language: language) }
-            }
-            return page
-        } catch {
-            if scope == self.scope, !Task.isCancelled { session.handleAccountError(error, sessionID: account.id) }
-            throw error
-        }
-    }
-
-    func loadMembership(_ id: MediaID, session: SessionModel) async throws {
-        guard let account = session.account, membership(id) == nil, !isUpdating(id),
-              checking.insert(id).inserted else { return }
-        let scope = self.scope
-        let version = membershipVersions[id.kind]
-        defer { if scope == self.scope { checking.remove(id) } }
-
+    func loadMembership(_ id: MediaID) async throws {
+        guard !Task.isCancelled, let account = currentAccount(),
+              membership[id] == nil, !isUpdating(id) else { return }
         do {
             let saved = try await repository.contains(id, session: account)
-            try Task.checkCancellation()
-            guard scope == self.scope, version == membershipVersions[id.kind], membership(id) == nil, !isUpdating(id) else { return }
-            if saved { savedIDs.insert(id) } else { unsavedIDs.insert(id) }
+            try checkRead(account)
+            if membership[id] == nil, !isUpdating(id) { membership[id] = saved }
         } catch {
-            if scope == self.scope, !Task.isCancelled { session.handleAccountError(error, sessionID: account.id) }
+            if !Task.isCancelled { session.handleAccountError(error, sessionID: account.id) }
             throw error
         }
     }
 
-    @discardableResult
-    func setSaved(_ saved: Bool, id: MediaID, session: SessionModel) async throws -> Bool {
-        guard let account = session.account, !session.busy, !isUpdating(id) else { return false }
-        let scope = self.scope
-        let task = Task {
-            try Task.checkCancellation()
-            guard scope == self.scope, !session.busy else { throw CancellationError() }
-            try await repository.setWatchlist(saved, id: id, session: account)
-            guard scope == self.scope else { throw CancellationError() }
+    func save(_ id: MediaID) async throws -> Bool {
+        try await setSaved(true, id: id)
+    }
 
-            // A write can shift the page boundaries of an in-progress scan.
-            membershipVersions[id.kind] = UUID()
-            firstPages[id.kind] = nil
-            if saved {
-                savedIDs.insert(id)
-                unsavedIDs.remove(id)
-            } else {
-                savedIDs.remove(id)
-                unsavedIDs.insert(id)
-            }
+    func remove(_ id: MediaID) async throws -> Bool {
+        try await setSaved(false, id: id)
+    }
 
-            let list = list(id.kind)
-            if !saved, list.next == nil {
-                list.remove(id: id)
-            } else {
-                // A mutation can shift rows across server pages. Reload the first page
-                // when this library is visible, and let ordinary pagination continue.
-                list.reset()
-            }
+    private func setSaved(_ saved: Bool, id: MediaID) async throws -> Bool {
+        try Task.checkCancellation()
+        guard let account = currentAccount(), !session.busy, updating.insert(id).inserted else { return false }
+        defer {
+            if loadedSessionID == account.id { updating.remove(id) }
         }
-        pendingWrites[id] = task
-        defer { if scope == self.scope { pendingWrites[id] = nil } }
 
         do {
-            try await task.value
-            return true
+            try await repository.setWatchlist(saved, id: id, session: account)
+            guard sessionID == account.id else { throw CancellationError() }
+            membership[id] = saved
+            // A write can shift rows across server pages. A visible library
+            // reloads its first page and continues through ordinary pagination.
+            let pages = list(id.kind)
+            if let language = listLanguage, pages.next != 1 || pages.loading || pages.error != nil {
+                pages.reset()
+                await loadList(id.kind, language: language)
+            }
+            return sessionID == account.id
         } catch {
-            if scope == self.scope { session.handleAccountError(error, sessionID: account.id) }
+            session.handleAccountError(error, sessionID: account.id)
             throw error
         }
     }
 
-    func reset() {
-        syncTask?.cancel()
-        syncTask = nil
-        syncID = UUID()
-        for task in pendingWrites.values { task.cancel() }
-        pendingWrites.removeAll()
-        checking.removeAll()
-        membershipVersions.removeAll()
-        firstPages.removeAll()
-        savedIDs.removeAll()
-        unsavedIDs.removeAll()
-        completeKinds.removeAll()
-        movies.reset()
-        television.reset()
-        scope = UUID()
-    }
-
-    private func sync(_ kind: MediaKind, language: AppLanguage, account: AccountSession, version: UUID?) async throws {
-        var seen = Set<MediaID>()
-        var expectedTotal: Int?
-        var stable = true
-
-        // Read at most eight pages per kind. The library can still page farther.
-        for number in 1...8 {
-            guard version == membershipVersions[kind] else { return }
-            let page = try await repository.watchlist(kind, session: account, page: number, language: language)
-            try Task.checkCancellation()
-            guard version == membershipVersions[kind] else { return }
-            guard page.number == number else { throw AppError.invalidResponse }
-
-            let ids = Set(page.items.map(\.id))
-            stable = stable && (expectedTotal == nil || expectedTotal == page.total)
-                && ids.count == page.items.count && seen.isDisjoint(with: ids)
-            expectedTotal = page.total
-            seen.formUnion(ids)
-            rememberSaved(ids)
-
-            if number == 1 {
-                firstPages[kind] = LocalizedPage(page: page, language: language)
-            }
-            if page.next == nil {
-                if stable, page.number >= page.total { replaceMembership(kind, with: seen) }
-                return
-            }
+    private func currentAccount() -> AccountSession? {
+        let account = session.account
+        if loadedSessionID != account?.id {
+            membershipTask?.cancel()
+            membershipTask = nil
+            membership.removeAll()
+            updating.removeAll()
+            movies.reset()
+            television.reset()
+            loadedSessionID = account?.id
         }
+        return account
     }
 
-    private func rememberSaved(_ ids: Set<MediaID>) {
-        if !ids.isSubset(of: savedIDs) { savedIDs.formUnion(ids) }
-        if !unsavedIDs.isDisjoint(with: ids) { unsavedIDs.subtract(ids) }
+    private func checkRead(_ account: AccountSession) throws {
+        try Task.checkCancellation()
+        guard sessionID == account.id else { throw CancellationError() }
     }
 
-    private func invalidateMembership(_ kind: MediaKind) {
-        membershipVersions[kind] = UUID()
-        firstPages[kind] = nil
-        savedIDs = savedIDs.filter { $0.kind != kind }
-        unsavedIDs = unsavedIDs.filter { $0.kind != kind }
-        completeKinds.remove(kind)
-    }
-
-    private func replaceMembership(_ kind: MediaKind, with ids: Set<MediaID>) {
-        savedIDs = savedIDs.filter { $0.kind != kind }.union(ids)
-        unsavedIDs = unsavedIDs.filter { $0.kind != kind }
-        completeKinds.insert(kind)
+    private func fetchPage(
+        _ kind: MediaKind, number: Int, language: AppLanguage, account: AccountSession
+    ) async throws -> Page<CatalogItem> {
+        try checkRead(account)
+        do {
+            let page = try await repository.watchlist(kind, session: account, page: number, language: language)
+            try checkRead(account)
+            guard page.number == number else { throw AppError.invalidResponse }
+            return page
+        } catch {
+            if !Task.isCancelled { session.handleAccountError(error, sessionID: account.id) }
+            throw error
+        }
     }
 }
