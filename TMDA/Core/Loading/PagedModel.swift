@@ -12,8 +12,6 @@ final class PagedModel<Item: Identifiable & Sendable> where Item.ID: Sendable {
     private(set) var error: String?
     private(set) var generation = UUID()
     @ObservationIgnored private var request: Task<Page<Item>, Error>?
-    @ObservationIgnored private var loadedThrough = 0
-    @ObservationIgnored private var reloadRequired = false
     @ObservationIgnored private var identities = Set<Item.ID>()
 
     func reset() {
@@ -22,8 +20,6 @@ final class PagedModel<Item: Identifiable & Sendable> where Item.ID: Sendable {
         generation = UUID()
         items = []
         identities = []
-        loadedThrough = 0
-        reloadRequired = false
         next = 1
         loading = false
         error = nil
@@ -51,10 +47,6 @@ final class PagedModel<Item: Identifiable & Sendable> where Item.ID: Sendable {
 
     func loadNext(fetch: @escaping Fetch) async {
         guard !loading, !Task.isCancelled else { return }
-        if reloadRequired {
-            await reloadLoaded(fetch: fetch)
-            return
-        }
         guard var number = next else { return }
         let generation = self.generation
         loading = true
@@ -91,53 +83,8 @@ final class PagedModel<Item: Identifiable & Sendable> where Item.ID: Sendable {
         }
     }
 
-    func remove(_ ids: Set<Item.ID>) {
-        guard !ids.isEmpty else { return }
-        items.removeAll { ids.contains($0.id) }
-        identities.subtract(ids)
-    }
-
-    /// Revalidate loaded pages after a change can shift server page boundaries.
-    /// Keep the existing rows mounted until the replacement prefix is ready.
-    func reloadLoaded(fetch: @escaping Fetch) async {
-        guard !Task.isCancelled else { return }
-        request?.cancel()
-        let generation = UUID()
-        self.generation = generation
-        let limit = max(1, loadedThrough)
-        reloadRequired = true
-        loading = true
-        error = nil
-        defer {
-            if generation == self.generation {
-                request = nil
-                loading = false
-            }
-        }
-
-        do {
-            var rows: [Item] = []
-            var ids = Set<Item.ID>()
-            for number in 1...limit {
-                let page = try await requestPage(number, fetch: fetch)
-                try Task.checkCancellation()
-                guard generation == self.generation else { return }
-                guard page.number == number else { throw AppError.invalidResponse }
-                rows.append(contentsOf: page.items.filter { ids.insert($0.id).inserted })
-                if page.next == nil || number == limit {
-                    items = rows
-                    identities = ids
-                    next = page.next
-                    loadedThrough = number
-                    reloadRequired = false
-                    return
-                }
-            }
-        } catch is CancellationError {
-            return
-        } catch {
-            if generation == self.generation, !Task.isCancelled { self.error = error.tmdbMessageKey }
-        }
+    func remove(id: Item.ID) {
+        if identities.remove(id) != nil { items.removeAll { $0.id == id } }
     }
 
     private func requestPage(_ number: Int, fetch: @escaping Fetch) async throws -> Page<Item> {
@@ -154,6 +101,5 @@ final class PagedModel<Item: Identifiable & Sendable> where Item.ID: Sendable {
         let unique = page.items.filter { identities.insert($0.id).inserted }
         if !unique.isEmpty { items.append(contentsOf: unique) }
         next = page.next
-        loadedThrough = page.number
     }
 }

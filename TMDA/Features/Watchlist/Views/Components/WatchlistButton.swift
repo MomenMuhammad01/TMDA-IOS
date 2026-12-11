@@ -25,6 +25,7 @@ struct WatchlistButton: View {
         let session = services.session
         let model = session.watchlist
         let saved = session.account == nil ? nil : model.membership(id)
+        let remove = saved == true || placement == .savedCard
         let saving = model.isUpdating(id)
         let size: CGFloat = placement == .detail ? 56 : 44
         let iconWidth: CGFloat = placement == .detail ? 30 : 20
@@ -36,7 +37,7 @@ struct WatchlistButton: View {
             }
             Task {
                 do {
-                    if try await model.changeSaved(id: id, remove: placement == .savedCard, session: session) {
+                    if try await model.setSaved(!remove, id: id, session: session) {
                         feedback += 1
                     }
                 } catch is CancellationError {
@@ -50,7 +51,7 @@ struct WatchlistButton: View {
                 if saving {
                     ProgressView().controlSize(.small)
                 } else {
-                    SaveMark(saved: saved == true || placement == .savedCard)
+                    SaveMark(saved: remove)
                         .frame(width: iconWidth, height: iconWidth * 1.12)
                         .shadow(color: .black.opacity(0.8), radius: 2, y: 1)
                 }
@@ -61,7 +62,7 @@ struct WatchlistButton: View {
         }
         .buttonStyle(.plain)
         .disabled(saving || session.busy)
-        .accessibilityLabel(language.text(saved == true || placement == .savedCard ? "Remove from Watchlist" : "Add to Watchlist"))
+        .accessibilityLabel(language.text(remove ? "Remove from Watchlist" : "Add to Watchlist"))
         .accessibilityIdentifier(placement == .card ? "card-watchlist-\(id.kind.rawValue)-\(id.value)" : placement.identifier)
         .sensoryFeedback(.success, trigger: feedback)
         .task(id: model.scope) {

@@ -5,14 +5,16 @@ import Observation
 @Observable
 final class WatchlistModel {
     private(set) var scope = UUID()
-    private(set) var edits: [MediaID: Bool] = [:]
+    private(set) var listLanguage: AppLanguage?
+    private let movies = PagedModel<CatalogItem>()
+    private let television = PagedModel<CatalogItem>()
     private var savedIDs = Set<MediaID>()
     private var unsavedIDs = Set<MediaID>()
     private var completeKinds = Set<MediaKind>()
     private var pendingWrites: [MediaID: Task<Void, Error>] = [:]
     private var syncTask: Task<Void, Never>?
     @ObservationIgnored private var syncID = UUID()
-    @ObservationIgnored private var changedKinds = Set<MediaKind>()
+    @ObservationIgnored private var membershipVersions: [MediaKind: UUID] = [:]
     @ObservationIgnored private var checking = Set<MediaID>()
     @ObservationIgnored private var firstPages: [MediaKind: LocalizedPage<CatalogItem>] = [:]
     private let repository: any WatchlistRepository
@@ -21,15 +23,34 @@ final class WatchlistModel {
         self.repository = repository
     }
 
-    var isSyncing: Bool { syncTask != nil }
     var hasPendingWrites: Bool { !pendingWrites.isEmpty }
 
     func isUpdating(_ id: MediaID) -> Bool { pendingWrites[id] != nil }
 
     func membership(_ id: MediaID) -> Bool? {
-        if let edit = edits[id] { return edit }
         if savedIDs.contains(id) { return true }
         return unsavedIDs.contains(id) || completeKinds.contains(id.kind) ? false : nil
+    }
+
+    func list(_ kind: MediaKind) -> PagedModel<CatalogItem> {
+        kind == .movie ? movies : television
+    }
+
+    func prepareLists(language: AppLanguage) {
+        guard listLanguage != language else { return }
+        listLanguage = language
+        movies.reset()
+        television.reset()
+    }
+
+    func loadList(_ kind: MediaKind, language: AppLanguage, session: SessionModel, refresh: Bool = false) async {
+        guard listLanguage == language else { return }
+        let model = list(kind)
+        if refresh {
+            await model.start { try await self.page(kind, number: $0, language: language, session: session, refresh: true) }
+        } else {
+            await model.resume { try await self.page(kind, number: $0, language: language, session: session, refresh: false) }
+        }
     }
 
     func synchronize(_ kinds: [MediaKind] = [.movie, .tv], language: AppLanguage, session: SessionModel) async {
@@ -37,13 +58,17 @@ final class WatchlistModel {
         syncTask?.cancel()
         let syncID = UUID()
         self.syncID = syncID
-        changedKinds.removeAll()
+        for kind in kinds {
+            invalidateMembership(kind)
+            list(kind).reset()
+        }
+        let versions = membershipVersions
 
         let task = Task {
             for kind in kinds {
                 guard !Task.isCancelled else { return }
                 do {
-                    try await sync(kind, language: language, account: account)
+                    try await sync(kind, language: language, account: account, version: versions[kind])
                 } catch is CancellationError {
                     return
                 } catch {
@@ -62,40 +87,34 @@ final class WatchlistModel {
     }
 
     func page(_ kind: MediaKind, number: Int, language: AppLanguage, session: SessionModel, refresh: Bool) async throws -> Page<CatalogItem> {
+        try Task.checkCancellation()
         guard let account = session.account else { throw CancellationError() }
-        if !refresh, number == 1, let cached = firstPages[kind], cached.language == language {
-            return Page(
-                items: cached.page.items.filter { edits[$0.id] != false },
-                number: cached.page.number, total: cached.page.total
-            )
+        if number == 1 {
+            if refresh {
+                invalidateMembership(kind)
+            } else if let cached = firstPages[kind], cached.language == language {
+                return cached.page
+            }
         }
 
         let scope = self.scope
-        let editsBeforeFetch = edits
+        let version = membershipVersions[kind]
         do {
             let page = try await repository.watchlist(kind, session: account, page: number, language: language)
             try Task.checkCancellation()
             guard scope == self.scope else { throw CancellationError() }
             guard page.number == number else { throw AppError.invalidResponse }
 
-            if edits == editsBeforeFetch {
+            if version == membershipVersions[kind] {
                 let ids = Set(page.items.map(\.id))
-                if refresh, number == 1 {
-                    if isSyncing { changedKinds.insert(kind) }
-                    firstPages[kind] = LocalizedPage(page: page, language: language)
-                    if page.total <= 1 {
-                        replaceMembership(kind, with: ids)
-                    } else {
-                        completeKinds.remove(kind)
-                        rememberSaved(ids)
-                    }
+                if number == 1, page.total <= 1 {
+                    replaceMembership(kind, with: ids)
                 } else {
                     rememberSaved(ids)
                 }
+                if number == 1 { firstPages[kind] = LocalizedPage(page: page, language: language) }
             }
-
-            let items = page.items.filter { edits[$0.id] != false }
-            return Page(items: items, number: page.number, total: page.total)
+            return page
         } catch {
             if scope == self.scope, !Task.isCancelled { session.handleAccountError(error, sessionID: account.id) }
             throw error
@@ -106,12 +125,13 @@ final class WatchlistModel {
         guard let account = session.account, membership(id) == nil, !isUpdating(id),
               checking.insert(id).inserted else { return }
         let scope = self.scope
+        let version = membershipVersions[id.kind]
         defer { if scope == self.scope { checking.remove(id) } }
 
         do {
             let saved = try await repository.contains(id, session: account)
             try Task.checkCancellation()
-            guard scope == self.scope, membership(id) == nil, !isUpdating(id) else { return }
+            guard scope == self.scope, version == membershipVersions[id.kind], membership(id) == nil, !isUpdating(id) else { return }
             if saved { savedIDs.insert(id) } else { unsavedIDs.insert(id) }
         } catch {
             if scope == self.scope, !Task.isCancelled { session.handleAccountError(error, sessionID: account.id) }
@@ -120,28 +140,34 @@ final class WatchlistModel {
     }
 
     @discardableResult
-    func changeSaved(id: MediaID, remove: Bool, session: SessionModel) async throws -> Bool {
+    func setSaved(_ saved: Bool, id: MediaID, session: SessionModel) async throws -> Bool {
         guard let account = session.account, !session.busy, !isUpdating(id) else { return false }
         let scope = self.scope
         let task = Task {
-            let saved: Bool
-            if remove {
-                saved = false
-            } else if let current = membership(id) {
-                saved = !current
-            } else {
-                saved = !(try await repository.contains(id, session: account))
-            }
-
             try Task.checkCancellation()
             guard scope == self.scope, !session.busy else { throw CancellationError() }
             try await repository.setWatchlist(saved, id: id, session: account)
             guard scope == self.scope else { throw CancellationError() }
 
             // A write can shift the page boundaries of an in-progress scan.
-            if isSyncing { changedKinds.insert(id.kind) }
+            membershipVersions[id.kind] = UUID()
             firstPages[id.kind] = nil
-            edits[id] = saved
+            if saved {
+                savedIDs.insert(id)
+                unsavedIDs.remove(id)
+            } else {
+                savedIDs.remove(id)
+                unsavedIDs.insert(id)
+            }
+
+            let list = list(id.kind)
+            if !saved, list.next == nil {
+                list.remove(id: id)
+            } else {
+                // A mutation can shift rows across server pages. Reload the first page
+                // when this library is visible, and let ordinary pagination continue.
+                list.reset()
+            }
         }
         pendingWrites[id] = task
         defer { if scope == self.scope { pendingWrites[id] = nil } }
@@ -162,28 +188,27 @@ final class WatchlistModel {
         for task in pendingWrites.values { task.cancel() }
         pendingWrites.removeAll()
         checking.removeAll()
-        changedKinds.removeAll()
+        membershipVersions.removeAll()
         firstPages.removeAll()
         savedIDs.removeAll()
         unsavedIDs.removeAll()
         completeKinds.removeAll()
-        edits.removeAll()
+        movies.reset()
+        television.reset()
         scope = UUID()
     }
 
-    private func sync(_ kind: MediaKind, language: AppLanguage, account: AccountSession) async throws {
-        completeKinds.remove(kind)
-        firstPages[kind] = nil
+    private func sync(_ kind: MediaKind, language: AppLanguage, account: AccountSession, version: UUID?) async throws {
         var seen = Set<MediaID>()
         var expectedTotal: Int?
         var stable = true
 
         // Read at most eight pages per kind. The library can still page farther.
         for number in 1...8 {
-            guard !changedKinds.contains(kind) else { return }
+            guard version == membershipVersions[kind] else { return }
             let page = try await repository.watchlist(kind, session: account, page: number, language: language)
             try Task.checkCancellation()
-            guard !changedKinds.contains(kind) else { return }
+            guard version == membershipVersions[kind] else { return }
             guard page.number == number else { throw AppError.invalidResponse }
 
             let ids = Set(page.items.map(\.id))
@@ -208,10 +233,17 @@ final class WatchlistModel {
         if !unsavedIDs.isDisjoint(with: ids) { unsavedIDs.subtract(ids) }
     }
 
+    private func invalidateMembership(_ kind: MediaKind) {
+        membershipVersions[kind] = UUID()
+        firstPages[kind] = nil
+        savedIDs = savedIDs.filter { $0.kind != kind }
+        unsavedIDs = unsavedIDs.filter { $0.kind != kind }
+        completeKinds.remove(kind)
+    }
+
     private func replaceMembership(_ kind: MediaKind, with ids: Set<MediaID>) {
         savedIDs = savedIDs.filter { $0.kind != kind }.union(ids)
         unsavedIDs = unsavedIDs.filter { $0.kind != kind }
-        edits = edits.filter { $0.key.kind != kind }
         completeKinds.insert(kind)
     }
 }
