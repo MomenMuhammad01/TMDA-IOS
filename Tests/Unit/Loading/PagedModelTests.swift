@@ -19,7 +19,7 @@ struct PagedModelTests {
         #expect(model.items.map(\.id) == [1, 2])
         #expect(model.next == nil)
         #expect(model.error == nil)
-        #expect(Page(items: [Row(id: 1)], number: 500, total: 1_001).next == nil)
+        #expect(Page(items: [Row(id: 1)], number: 500, total: 1_001).next == 501)
     }
 
     @MainActor @Test func resetDiscardsAnOlderPageThatFinishesLate() async {

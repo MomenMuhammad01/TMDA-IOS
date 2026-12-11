@@ -43,7 +43,8 @@ enum APIConfiguration {
 }
 
 func languageQuery(_ language: AppLanguage, page: Int? = nil) -> [URLQueryItem] {
-    let query = [URLQueryItem(name: "language", value: language.apiCode)]
+    let code = language == .arabic ? "ar-SA" : "en-US"
+    let query = [URLQueryItem(name: "language", value: code)]
     return query + (page.map { [URLQueryItem(name: "page", value: String($0))] } ?? [])
 }
 

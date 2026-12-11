@@ -20,4 +20,18 @@ struct HTTPClientTests {
         #expect(request.url?.absoluteString == "https://example.com/v1/items")
         #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
     }
+
+    @Test func sendsTheSelectedHTTPMethod() async throws {
+        struct Reply: Decodable {}
+        let transport = RecordingTransport(Array(repeating: .init(json: "{}"), count: 4))
+        let client = HTTPClient(
+            baseURL: try #require(URL(string: "https://example.com")),
+            publicTransport: transport,
+            privateTransport: RecordingTransport([])
+        )
+        for method in [HTTPRequest.Method.put, .patch, .head, .options] {
+            let _: Reply = try await client.send(HTTPRequest("items", method: method))
+        }
+        #expect(await transport.calls.map(\.httpMethod) == ["PUT", "PATCH", "HEAD", "OPTIONS"])
+    }
 }

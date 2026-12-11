@@ -7,7 +7,6 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
     var nativeName: String { self == .english ? "English" : "العربية" }
     var locale: Locale { Locale(identifier: rawValue) }
-    var apiCode: String { self == .arabic ? "ar-SA" : "en-US" }
 
     static var systemDefault: Self {
         Bundle.preferredLocalizations(from: allCases.map(\.rawValue)).first

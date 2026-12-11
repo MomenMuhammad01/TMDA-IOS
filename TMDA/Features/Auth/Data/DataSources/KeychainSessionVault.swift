@@ -1,5 +1,4 @@
 import Foundation
-import Security
 
 @MainActor
 protocol SessionVault: Sendable {
@@ -9,43 +8,36 @@ protocol SessionVault: Sendable {
 }
 
 struct KeychainSessionVault: SessionVault {
-    private var query: [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Bundle.main.bundleIdentifier ?? "TMDA",
-            kSecAttrAccount as String: "tmdb.v3.session"
-        ]
+    private let storage: KeychainStorage
+    private let key = "tmdb.v3.session"
+
+    init(service: String = Bundle.main.bundleIdentifier ?? "TMDA") {
+        storage = KeychainStorage(service: service)
     }
 
     func read() throws -> String? {
-        var request = query
-        request[kSecReturnData as String] = true
-        request[kSecMatchLimit as String] = kSecMatchLimitOne
-        var value: CFTypeRef?
-        let status = SecItemCopyMatching(request as CFDictionary, &value)
-        if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = value as? Data,
-              let session = String(data: data, encoding: .utf8)?.nonBlank else {
+        do {
+            guard let data = try storage.data(forKey: key) else { return nil }
+            guard let session = String(data: data, encoding: .utf8)?.nonBlank else { throw AppError.storage }
+            return session
+        } catch {
             throw AppError.storage
         }
-        return session
     }
 
     func store(_ sessionID: String) throws {
-        let data = Data(sessionID.utf8)
-        let attributes = [kSecValueData as String: data]
-        let result = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
-        if result == errSecSuccess { return }
-        guard result == errSecItemNotFound else { throw AppError.storage }
-
-        var request = query
-        request[kSecValueData as String] = data
-        request[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        guard SecItemAdd(request as CFDictionary, nil) == errSecSuccess else { throw AppError.storage }
+        do {
+            try storage.set(Data(sessionID.utf8), forKey: key)
+        } catch {
+            throw AppError.storage
+        }
     }
 
     func remove() throws {
-        let status = SecItemDelete(query as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else { throw AppError.storage }
+        do {
+            try storage.remove(forKey: key)
+        } catch {
+            throw AppError.storage
+        }
     }
 }

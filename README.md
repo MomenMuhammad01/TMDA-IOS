@@ -97,10 +97,9 @@ Movies, TV Shows, People and Reviews configure shared browse, detail and localiz
 | Module | Responsibility |
 | --- | --- |
 | [App](TMDA/App) | Dependency composition, session shell, typed navigation routes and app-wide presentation. |
-| [Features](TMDA/Features) | Screens, components, view models, feature models and repositories. |
-| [Core](TMDA/Core) | Reusable networking, artwork, pagination, loading state, media identities and localization. |
-| [Data](TMDA/Data) | TMDB API configuration, shared response models and the image configuration repository. |
-| [SharedUI](TMDA/SharedUI) | Design system, artwork rendering, reusable catalog components and loading views. |
+| [Core](TMDA/Core) | HTTP, Keychain storage, artwork caching, pagination values, localization, appearance and browser presentation. |
+| [Features](TMDA/Features) | Feature-owned screens, components, view models, models and repositories. |
+| [Features/Shared](TMDA/Features/Shared) | TMDB integration, shared media models, artwork configuration, loading view models and cross-feature UI. |
 | [Resources](TMDA/Resources) | Assets, localized strings and the privacy manifest. |
 | [Tests](Tests/Unit) | Unit tests grouped by responsibility. |
 
@@ -108,17 +107,20 @@ Movies, TV Shows, People and Reviews configure shared browse, detail and localiz
 TMDA/
 ├── App/
 ├── Core/
+│   ├── Appearance/
 │   ├── Artwork/
-│   ├── Loading/
 │   ├── Localization/
-│   ├── Media/
+│   ├── Navigation/
 │   ├── Networking/
+│   ├── Pagination/
+│   ├── Storage/
 │   └── Utilities/
-├── Data/
-│   ├── Models/
-│   ├── APIConfiguration.swift
-│   └── ImageConfigurationRepository.swift
 ├── Features/
+│   ├── Shared/
+│   │   ├── Artwork/
+│   │   ├── Data/
+│   │   ├── ViewModels/
+│   │   └── Views/
 │   ├── Account/
 │   ├── Auth/
 │   ├── Movies/
@@ -127,20 +129,21 @@ TMDA/
 │   ├── Search/
 │   ├── TVShows/
 │   └── Watchlist/
-├── SharedUI/
 └── Resources/
 ```
 
 Features place screens directly in `Views`, reusable feature components in `Views/Components`, and feature models in `Data/Models`. Repository protocols sit beside their implementations in `Data`. `ViewModels` and `Data/DataSources` are used where the feature needs them.
 
+`Core` has no feature dependencies. `Features/Shared` holds TMDA-specific code without a single feature owner. Features can reuse components from their natural owners, such as the Watchlist button, People cast models, and Reviews preview.
+
 ### Engineering highlights
 
 - **[State and navigation](TMDA/App/ContentView.swift):** Observable models manage session, browsing, search and watchlist workflows. Each tab has its own navigation stack; typed routes identify movies, TV shows, seasons, episodes and people.
-- **Networking.** `HTTPClient` builds typed requests, selects an injected transport and decodes responses. `APIConfiguration` supplies the TMDB host, authorization, session query and response validation. Catalog requests can use HTTP caching. Authenticated requests use an ephemeral session with caching and cookies disabled. [HTTP client](TMDA/Core/Networking/HTTPClient.swift) · [API configuration](TMDA/Data/APIConfiguration.swift)
-- **[Pagination](TMDA/Core/Loading/PagedModel.swift)** reuses the localized page already on the parent screen. Catalog libraries, search, reviews and watchlists request another page at about 80% of the available scroll distance. Failed page loads retain the current items and wait for an explicit retry.
+- **Networking.** `HTTPClient` builds typed requests, selects an injected transport and decodes responses. `APIConfiguration` supplies the TMDB host, authorization, session query and response validation. Catalog requests can use HTTP caching. Authenticated requests use an ephemeral session with caching and cookies disabled. [HTTP client](TMDA/Core/Networking/HTTPClient.swift) · [API configuration](TMDA/Features/Shared/Data/APIConfiguration.swift)
+- **Pagination.** Libraries reuse the localized page already on the parent screen. Libraries, search, reviews and watchlists request another page at about 80% of the available scroll distance. Failed page loads retain items for retry. The TMDB response mapper applies its 500-page limit and preserves the reported total. [Paging model](TMDA/Features/Shared/ViewModels/PagedModel.swift) · [Response mapping](TMDA/Features/Shared/Data/Models/APIResponses.swift)
 - **[Artwork](TMDA/Core/Artwork/ArtworkStore.swift)** shares downloads by URL, downsamples at the requested render size, and cancels work when its last consumer leaves. Decoded images and HTTP responses use bounded caches.
 - **Watchlist.** Cards look up saved status in a local dictionary scoped to the account. A bounded background read warms recent saves, and library pages add the titles they display. An individual detail screen can check an unknown title. Explicit saves and removals update the dictionary after success and reload an opened list from page one so pagination uses the new row order. [Watchlist model](TMDA/Features/Watchlist/ViewModels/WatchlistModel.swift)
-- **[Sessions](TMDA/Features/Auth/ViewModels/SessionModel.swift):** Registered session IDs are stored in Keychain. Guest tokens remain in memory; passwords are cleared after submission. Account restoration validates the current session. The Watchlist discards private state when the active account changes.
+- **Sessions.** Auth owns session identifiers and their Keychain key. `KeychainStorage` reads, writes and deletes data by service and key. Guest tokens remain in memory and passwords are cleared after submission. Account restoration validates the current session. The Watchlist discards private state when the active account changes. [Session model](TMDA/Features/Auth/ViewModels/SessionModel.swift) · [Keychain storage](TMDA/Core/Storage/KeychainStorage.swift)
 - **[Localization](TMDA/Core/Localization/AppLanguage.swift):** String Catalogs handle UI copy, while the selected locale controls layout direction, formatting and TMDB request language. Missing Arabic overviews, biographies or trailers can fall back to English without replacing available Arabic titles.
 - **Dependencies:** The app uses Apple frameworks for its main functionality; YouTubePlayerKit is the external package used for embedded playback.
 
@@ -149,7 +152,7 @@ Tests exercise repository and view model behavior through controlled responses f
 ## Testing
 
 <p align="center">
-  <img src="showcase/testing.svg" width="100%" alt="35 unit tests covering authentication, catalog data, feature models, session state, pagination, watchlist, screen lifecycle, artwork, localization and networking">
+  <img src="showcase/testing.svg" width="100%" alt="39 unit tests across 12 suites covering authentication, Keychain storage, catalog data, feature models, session state, pagination, watchlist, screen lifecycle, artwork, localization and networking">
 </p>
 
 The [unit test target](Tests/Unit) uses Swift Testing with injected transports and in-memory session vaults. Tests run against controlled responses rather than live TMDB services, so no API token or TMDB account is required for the test suite. Swift Package Manager may need network access to resolve dependencies on the first build.
@@ -159,7 +162,7 @@ The [unit test target](Tests/Unit) uses Swift Testing with injected transports a
 | Suite | Tests | Focus |
 | --- | ---: | --- |
 | [Authentication](Tests/Unit/Auth/AuthRepositoryTests.swift) | 5 | Request encoding, guest expiry, rejected credentials and rollback. |
-| [Catalog data](Tests/Unit/Catalog/CatalogRepositoryTests.swift) | 5 | Search encoding, cache policy, Arabic fallback and TV detail mapping. |
+| [Catalog data](Tests/Unit/Catalog/CatalogRepositoryTests.swift) | 6 | Search encoding, cache policy, Arabic fallback, TV detail mapping and TMDB’s page limit. |
 | [Feature models](Tests/Unit/Catalog/FeatureModelTests.swift) | 2 | Localized library page reuse and refresh, scoped search and pagination. |
 | [Session model](Tests/Unit/Auth/SessionModelTests.swift) | 3 | Guest access, session restoration and invalidation. |
 | [Pagination](Tests/Unit/Loading/PagedModelTests.swift) | 7 | Page reuse, threshold, single-flight, cancellation, deduplication and retry. |
@@ -167,7 +170,8 @@ The [unit test target](Tests/Unit) uses Swift Testing with injected transports a
 | [Screen lifecycle](Tests/Unit/Loading/ScreenLifecycleTests.swift) | 3 | Interrupted detail and shelf loads, carousel advancement and visibility. |
 | [Artwork](Tests/Unit/Artwork) | 2 | Trusted image paths and last-consumer cancellation. |
 | [Localization](Tests/Unit/Localization/LocalizationTests.swift) | 1 | Arabic strings, layout direction and plural forms. |
-| [Networking](Tests/Unit/Networking/HTTPClientTests.swift) | 1 | Reusable client requests without TMDB authorization. |
+| [Networking](Tests/Unit/Networking/HTTPClientTests.swift) | 2 | Provider-independent requests and HTTP method forwarding. |
+| [Keychain storage](Tests/Unit/Storage/KeychainStorageTests.swift) | 2 | Service and key isolation, legacy session compatibility, accessibility and deletion. |
 
 ### Run the tests
 

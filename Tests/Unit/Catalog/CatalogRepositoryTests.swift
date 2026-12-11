@@ -3,6 +3,21 @@ import Testing
 @testable import TMDA
 
 struct CatalogRepositoryTests {
+    @Test func stopsTMDBPaginationAtPage500WithoutChangingTheReportedTotal() async throws {
+        let transport = RecordingTransport([
+            .init(json: #"{"page":499,"total_pages":1001,"results":[]}"#),
+            .init(json: #"{"page":500,"total_pages":1001,"results":[]}"#)
+        ])
+        let repository = TMDBMovieRepository(client: transport.makeClient())
+
+        let beforeLimit = try await repository.shelf(.nowPlaying, page: 499, language: .english, refresh: false)
+        let atLimit = try await repository.shelf(.nowPlaying, page: 500, language: .english, refresh: false)
+
+        #expect(beforeLimit.next == 500)
+        #expect(atLimit.next == nil)
+        #expect(atLimit.total == 1_001)
+    }
+
     @Test func keepsValidAverageWhenVoteCountIsMissing() throws {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase

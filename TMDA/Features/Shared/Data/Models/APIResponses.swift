@@ -4,7 +4,7 @@ struct TMDBPage<Value: Decodable & Sendable>: Decodable, Sendable {
     let totalPages: Int
 
     func map<Item: Sendable>(_ transform: (Value) -> Item) -> Page<Item> {
-        Page(items: results.map(transform), number: page, total: totalPages)
+        Page(items: results.map(transform), number: page, total: totalPages, maximumPage: 500)
     }
 }
 
