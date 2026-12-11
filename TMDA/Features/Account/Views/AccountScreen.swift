@@ -39,8 +39,16 @@ struct AccountScreen: View {
         .sheet(item: $settingsSheet) { sheet in
             Group {
                 switch sheet {
-                case .language: LanguageScreen(selection: $selectedLanguage)
-                case .appearance: AppearanceScreen(selection: $appearance)
+                case .language:
+                    LanguageScreen(selection: selectedLanguage) { option in
+                        settingsSheet = nil
+                        selectedLanguage = option
+                    }
+                case .appearance:
+                    AppearanceScreen(selection: appearance) { option in
+                        settingsSheet = nil
+                        appearance = option
+                    }
                 }
             }
             .preferredColorScheme(appearance.colorScheme)
@@ -48,23 +56,6 @@ struct AccountScreen: View {
         .refreshable {
             await services.session.refresh()
             await services.watchlist.refreshMembership(language: language, refreshLists: true)
-        }
-        .confirmationDialog(language.text("Sign Out"), isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button(language.text("Sign Out"), role: .destructive) {
-                Task { await services.session.signOut() }
-            }
-            .accessibilityIdentifier("confirm-sign-out")
-            Button(language.text("Cancel"), role: .cancel) {}
-        } message: {
-            Text(verbatim: language.text("Your TMDB watchlist stays with your account."))
-        }
-        .confirmationDialog(language.text("Sign Out on This Device"), isPresented: $confirmLocalSignOut, titleVisibility: .visible) {
-            Button(language.text("Sign Out on This Device"), role: .destructive) {
-                Task { await services.session.signOut(localOnly: true) }
-            }
-            Button(language.text("Cancel"), role: .cancel) {}
-        } message: {
-            Text(verbatim: language.text("The TMDB session may remain active on the server."))
         }
     }
 
@@ -80,6 +71,15 @@ struct AccountScreen: View {
                 .buttonStyle(.bordered)
                 .disabled(services.session.busy || services.watchlist.hasPendingWrites)
                 .accessibilityIdentifier("sign-out")
+                .confirmationDialog(language.text("Sign Out"), isPresented: $confirmSignOut, titleVisibility: .visible) {
+                    Button(language.text("Sign Out"), role: .destructive) {
+                        Task { await services.session.signOut() }
+                    }
+                    .accessibilityIdentifier("confirm-sign-out")
+                    Button(language.text("Cancel"), role: .cancel) {}
+                } message: {
+                    Text(verbatim: language.text("Your TMDB watchlist stays with your account."))
+                }
             case .restoring:
                 Label(language.text("Restore Your Session"), systemImage: "person.crop.circle.badge.clock")
                     .font(.headline)
@@ -123,6 +123,18 @@ struct AccountScreen: View {
                     }
                     .buttonStyle(.bordered)
                     .disabled(services.session.busy)
+                    .accessibilityIdentifier("local-sign-out")
+                    .confirmationDialog(
+                        language.text("Sign Out on This Device"), isPresented: $confirmLocalSignOut, titleVisibility: .visible
+                    ) {
+                        Button(language.text("Sign Out on This Device"), role: .destructive) {
+                            Task { await services.session.signOut(localOnly: true) }
+                        }
+                        .accessibilityIdentifier("confirm-local-sign-out")
+                        Button(language.text("Cancel"), role: .cancel) {}
+                    } message: {
+                        Text(verbatim: language.text("The TMDB session may remain active on the server."))
+                    }
                 }
             }
         }

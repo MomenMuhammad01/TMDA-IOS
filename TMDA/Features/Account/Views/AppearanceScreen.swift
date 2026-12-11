@@ -2,13 +2,14 @@ import SwiftUI
 
 struct AppearanceScreen: View {
     @Environment(\.appLanguage) private var language
-    @Binding var selection: AppAppearance
+    let selection: AppAppearance
+    let onSelect: (AppAppearance) -> Void
 
     var body: some View {
-        PreferenceSheet {
+        PreferenceSheet(titleKey: "Appearance", optionCount: AppAppearance.allCases.count) {
             ForEach(AppAppearance.allCases) { option in
                 Button {
-                    selection = option
+                    onSelect(option)
                 } label: {
                     PreferenceOptionRow(title: language.text(option.nameKey), isSelected: option == selection)
                 }

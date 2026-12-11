@@ -1,15 +1,14 @@
 import SwiftUI
 
 struct LanguageScreen: View {
-    @Environment(\.dismiss) private var dismiss
-    @Binding var selection: AppLanguage
+    let selection: AppLanguage
+    let onSelect: (AppLanguage) -> Void
 
     var body: some View {
-        PreferenceSheet {
+        PreferenceSheet(titleKey: "Language", optionCount: AppLanguage.allCases.count) {
             ForEach(AppLanguage.allCases) { option in
                 Button {
-                    selection = option
-                    dismiss()
+                    onSelect(option)
                 } label: {
                     PreferenceOptionRow(title: option.nativeName, isSelected: option == selection)
                         .environment(\.locale, option.locale)
