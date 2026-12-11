@@ -1,5 +1,3 @@
-import Foundation
-
 struct PersonDetails: Sendable {
     let name: String?
     let biography: String?

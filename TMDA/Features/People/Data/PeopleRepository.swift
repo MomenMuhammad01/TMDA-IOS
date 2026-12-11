@@ -5,7 +5,7 @@ protocol PeopleRepository: Sendable {
 }
 
 struct TMDBPeopleRepository: PeopleRepository {
-    let client: AppClient
+    let client: HTTPClient
 
     func person(_ id: Int, language: AppLanguage) async throws -> PersonDetails {
         let response = try await fetchPerson(id, language: language, includeFilmography: true)
@@ -42,7 +42,7 @@ struct TMDBPeopleRepository: PeopleRepository {
         if includeFilmography {
             query.append(URLQueryItem(name: "append_to_response", value: "combined_credits"))
         }
-        return try await client.send(TMDBAPI.request("person/\(id)", query: query))
+        return try await client.send(APIConfiguration.request("person/\(id)", query: query))
     }
 }
 

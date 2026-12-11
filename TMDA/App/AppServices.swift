@@ -14,7 +14,7 @@ final class AppServices {
     let watchlist: WatchlistModel
     let artwork: ArtworkModel
 
-    private init(client: AppClient) {
+    private init(client: HTTPClient) {
         let accounts = TMDBAccountRepository(client: client)
         movies = TMDBMovieRepository(client: client)
         television = TMDBTVRepository(client: client)
@@ -45,7 +45,7 @@ final class AppServices {
         privateConfig.timeoutIntervalForRequest = 20
 
         let token = Bundle.main.object(forInfoDictionaryKey: "TMDBReadToken") as? String ?? ""
-        let client = TMDBAPI.makeClient(
+        let client = APIConfiguration.makeClient(
             token: token,
             publicTransport: URLSession(configuration: publicConfig, delegate: NoRedirects(), delegateQueue: nil),
             privateTransport: URLSession(configuration: privateConfig, delegate: NoRedirects(), delegateQueue: nil)

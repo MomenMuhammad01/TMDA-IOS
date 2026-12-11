@@ -99,16 +99,25 @@ Movies, TV Shows, People and Reviews configure shared browse, detail and localiz
 | [App](TMDA/App) | Dependency composition, session shell, typed navigation routes and app-wide presentation. |
 | [Features](TMDA/Features) | Screens, components, view models, feature models and repositories. |
 | [Core](TMDA/Core) | Reusable networking, artwork, pagination, loading state, media identities and localization. |
-| [Data/TMDB](TMDA/Data/TMDB) | TMDB request policies, shared response types and image configuration. |
+| [Data](TMDA/Data) | TMDB API configuration, shared response models and the image configuration repository. |
 | [SharedUI](TMDA/SharedUI) | Design system, artwork rendering, reusable catalog components and loading views. |
+| [Resources](TMDA/Resources) | Assets, localized strings and the privacy manifest. |
 | [Tests](Tests/Unit) | Unit tests grouped by responsibility. |
 
 ```text
 TMDA/
 ├── App/
 ├── Core/
+│   ├── Artwork/
+│   ├── Loading/
+│   ├── Localization/
+│   ├── Media/
+│   ├── Networking/
+│   └── Utilities/
 ├── Data/
-│   └── TMDB/
+│   ├── Models/
+│   ├── APIConfiguration.swift
+│   └── ImageConfigurationRepository.swift
 ├── Features/
 │   ├── Account/
 │   ├── Auth/
@@ -118,14 +127,16 @@ TMDA/
 │   ├── Search/
 │   ├── TVShows/
 │   └── Watchlist/
-├── Resources/
-└── SharedUI/
+├── SharedUI/
+└── Resources/
 ```
+
+Features place screens directly in `Views`, reusable feature components in `Views/Components`, and feature models in `Data/Models`. Repository protocols sit beside their implementations in `Data`. `ViewModels` and `Data/DataSources` are used where the feature needs them.
 
 ### Engineering highlights
 
 - **[State and navigation](TMDA/App/ContentView.swift):** Observable models manage session, browsing, search and watchlist workflows. Each tab has its own navigation stack; typed routes identify movies, TV shows, seasons, episodes and people.
-- **[Networking](TMDA/Core/Networking/AppClient.swift):** A typed client builds requests and decodes responses, while repositories map remote payloads to application models. Public catalog requests use HTTP caching; authenticated requests use a separate ephemeral session with caching and cookies disabled.
+- **Networking.** `HTTPClient` builds typed requests, selects an injected transport and decodes responses. `APIConfiguration` supplies the TMDB host, authorization, session query and response validation. Catalog requests can use HTTP caching. Authenticated requests use an ephemeral session with caching and cookies disabled. [HTTP client](TMDA/Core/Networking/HTTPClient.swift) · [API configuration](TMDA/Data/APIConfiguration.swift)
 - **[Pagination](TMDA/Core/Loading/PagedModel.swift)** reuses the localized page already on the parent screen. Catalog libraries, search, reviews and watchlists request another page at about 80% of the available scroll distance. Failed page loads retain the current items and wait for an explicit retry.
 - **[Artwork](TMDA/Core/Artwork/ArtworkStore.swift)** shares downloads by URL, downsamples at the requested render size, and cancels work when its last consumer leaves. Decoded images and HTTP responses use bounded caches.
 - **Watchlist.** Cards look up saved status in a local dictionary scoped to the account. A bounded background read warms recent saves, and library pages add the titles they display. An individual detail screen can check an unknown title. Explicit saves and removals update the dictionary after success and reload an opened list from page one so pagination uses the new row order. [Watchlist model](TMDA/Features/Watchlist/ViewModels/WatchlistModel.swift)
@@ -156,7 +167,7 @@ The [unit test target](Tests/Unit) uses Swift Testing with injected transports a
 | [Screen lifecycle](Tests/Unit/Loading/ScreenLifecycleTests.swift) | 3 | Interrupted detail and shelf loads, carousel advancement and visibility. |
 | [Artwork](Tests/Unit/Artwork) | 2 | Trusted image paths and last-consumer cancellation. |
 | [Localization](Tests/Unit/Localization/LocalizationTests.swift) | 1 | Arabic strings, layout direction and plural forms. |
-| [Networking](Tests/Unit/Networking/AppClientTests.swift) | 1 | Reusable client requests without TMDB authorization. |
+| [Networking](Tests/Unit/Networking/HTTPClientTests.swift) | 1 | Reusable client requests without TMDB authorization. |
 
 ### Run the tests
 

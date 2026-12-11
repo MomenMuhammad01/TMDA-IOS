@@ -1,7 +1,7 @@
 import Foundation
 @testable import TMDA
 
-actor RecordingTransport: AppTransport {
+actor RecordingTransport: HTTPTransport {
     struct Response: Sendable {
         var status = 200
         let json: String
@@ -22,8 +22,8 @@ actor RecordingTransport: AppTransport {
         return (Data(fixture.json.utf8), response)
     }
 
-    nonisolated func makeClient() -> AppClient {
-        TMDBAPI.makeClient(token: "test-token", publicTransport: self, privateTransport: self)
+    nonisolated func makeClient() -> HTTPClient {
+        APIConfiguration.makeClient(token: "test-token", publicTransport: self, privateTransport: self)
     }
 
     @MainActor

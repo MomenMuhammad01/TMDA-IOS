@@ -13,7 +13,7 @@ struct AuthRepositoryTests {
             .init(json: #"{"success":true}"#)
         ])
         let publicTransport = RecordingTransport([])
-        let client = TMDBAPI.makeClient(token: "test-token", publicTransport: publicTransport, privateTransport: privateTransport)
+        let client = APIConfiguration.makeClient(token: "test-token", publicTransport: publicTransport, privateTransport: privateTransport)
         let vault = TestVault()
         let repository = TMDBAuthRepository(
             client: client,

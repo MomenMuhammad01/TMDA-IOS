@@ -1,5 +1,3 @@
-import Foundation
-
 enum MediaKind: String, CaseIterable, Sendable {
     case movie
     case tv
@@ -10,14 +8,6 @@ enum MediaKind: String, CaseIterable, Sendable {
         case .movie: "Movies"
         case .tv: "TV Shows"
         case .person: "People"
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .movie: "film"
-        case .tv: "tv"
-        case .person: "person.crop.circle"
         }
     }
 }

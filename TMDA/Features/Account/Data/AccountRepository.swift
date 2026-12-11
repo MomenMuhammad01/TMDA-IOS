@@ -3,10 +3,10 @@ protocol AccountRepository: Sendable {
 }
 
 struct TMDBAccountRepository: AccountRepository {
-    let client: AppClient
+    let client: HTTPClient
 
     func profile(sessionID: String) async throws -> AccountProfile {
-        let profile: AccountProfile = try await client.send(TMDBAPI.request("account", sessionID: sessionID))
+        let profile: AccountProfile = try await client.send(APIConfiguration.request("account", sessionID: sessionID))
         guard profile.id > 0, profile.username.nonBlank != nil else { throw AppError.invalidResponse }
         return profile
     }

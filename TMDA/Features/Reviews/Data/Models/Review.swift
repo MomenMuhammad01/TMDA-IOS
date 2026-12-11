@@ -1,5 +1,3 @@
-import Foundation
-
 struct Review: Decodable, Identifiable, Hashable, Sendable {
     let id: String
     let author: String?

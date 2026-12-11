@@ -1,17 +1,17 @@
 import Foundation
 
-actor AppClient {
+actor HTTPClient {
     private let baseURL: URL
     private let headers: [String: String]?
-    private let publicTransport: any AppTransport
-    private let privateTransport: any AppTransport
+    private let publicTransport: any HTTPTransport
+    private let privateTransport: any HTTPTransport
     private let validateResponse: @Sendable (Int, Data) throws -> Void
     private let convertSnakeCase: Bool
 
     init(
         baseURL: URL, headers: [String: String]? = [:], convertSnakeCase: Bool = false,
-        publicTransport: any AppTransport, privateTransport: any AppTransport,
-        validateResponse: @escaping @Sendable (Int, Data) throws -> Void = AppClient.validateHTTPStatus
+        publicTransport: any HTTPTransport, privateTransport: any HTTPTransport,
+        validateResponse: @escaping @Sendable (Int, Data) throws -> Void = HTTPClient.validateHTTPStatus
     ) {
         self.baseURL = baseURL
         self.headers = headers
@@ -21,12 +21,12 @@ actor AppClient {
         self.validateResponse = validateResponse
     }
 
-    func send<Response: Decodable & Sendable>(_ endpoint: AppRequest) async throws -> Response {
+    func send<Response: Decodable & Sendable>(_ endpoint: HTTPRequest) async throws -> Response {
         try await send(endpoint, body: nil as String?)
     }
 
     func send<Response: Decodable & Sendable, Body: Encodable & Sendable>(
-        _ endpoint: AppRequest, body: Body?
+        _ endpoint: HTTPRequest, body: Body?
     ) async throws -> Response {
         guard let headers else { throw AppError.missingConfiguration }
         try Task.checkCancellation()

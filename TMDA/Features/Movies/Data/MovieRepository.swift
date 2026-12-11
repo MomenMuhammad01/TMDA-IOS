@@ -7,11 +7,11 @@ protocol MovieRepository: Sendable {
 }
 
 struct TMDBMovieRepository: MovieRepository {
-    let client: AppClient
+    let client: HTTPClient
 
     func shelf(_ shelf: MovieShelf, page: Int, language: AppLanguage, refresh: Bool) async throws -> Page<CatalogItem> {
         let response: TMDBPage<TitlePayload> = try await client.send(
-            TMDBAPI.request(shelf.path, query: languageQuery(language, page: page), bypassCache: refresh)
+            APIConfiguration.request(shelf.path, query: languageQuery(language, page: page), bypassCache: refresh)
         )
         return response.map { $0.item(.movie) }
     }
@@ -20,7 +20,7 @@ struct TMDBMovieRepository: MovieRepository {
         let path = "movie/\(id)"
         let additions = URLQueryItem(name: "append_to_response", value: "credits,videos,reviews,recommendations,similar")
         let response: DetailResponse = try await client.send(
-            TMDBAPI.request(path, query: languageQuery(language) + [additions])
+            APIConfiguration.request(path, query: languageQuery(language) + [additions])
         )
         let content = response.content
         let trailer = content.videos?.results.trailerURL
@@ -28,7 +28,7 @@ struct TMDBMovieRepository: MovieRepository {
         if language == .arabic && (content.title.overview?.nonBlank == nil || trailer == nil) {
             var query = languageQuery(.english)
             if trailer == nil { query.append(URLQueryItem(name: "append_to_response", value: "videos")) }
-            fallback = try? await client.send(TMDBAPI.request(path, query: query))
+            fallback = try? await client.send(APIConfiguration.request(path, query: query))
         }
         try Task.checkCancellation()
 
@@ -47,7 +47,7 @@ struct TMDBMovieRepository: MovieRepository {
 
     func related(_ kind: RelatedKind, to id: Int, page: Int, language: AppLanguage, refresh: Bool) async throws -> Page<CatalogItem> {
         let response: TMDBPage<TitlePayload> = try await client.send(
-            TMDBAPI.request("movie/\(id)/" + kind.rawValue, query: languageQuery(language, page: page), bypassCache: refresh)
+            APIConfiguration.request("movie/\(id)/" + kind.rawValue, query: languageQuery(language, page: page), bypassCache: refresh)
         )
         return response.map { $0.item(.movie) }
     }

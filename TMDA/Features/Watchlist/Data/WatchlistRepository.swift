@@ -7,7 +7,7 @@ protocol WatchlistRepository: Sendable {
 }
 
 struct TMDBWatchlistRepository: WatchlistRepository {
-    let client: AppClient
+    let client: HTTPClient
 
     func watchlist(
         _ kind: MediaKind, session: AccountSession, page: Int, language: AppLanguage
@@ -16,7 +16,7 @@ struct TMDBWatchlistRepository: WatchlistRepository {
         let category = kind == .movie ? "movies" : "tv"
         let query = languageQuery(language, page: page) + [URLQueryItem(name: "sort_by", value: "created_at.desc")]
         let response: TMDBPage<TitlePayload> = try await client.send(
-            TMDBAPI.request("account/\(session.profile.id)/watchlist/\(category)", query: query, sessionID: session.id)
+            APIConfiguration.request("account/\(session.profile.id)/watchlist/\(category)", query: query, sessionID: session.id)
         )
         return response.map { $0.item(kind) }
     }
@@ -25,7 +25,7 @@ struct TMDBWatchlistRepository: WatchlistRepository {
         struct AccountState: Decodable, Sendable { let watchlist: Bool }
         guard id.kind != .person else { throw AppError.invalidResponse }
         let state: AccountState = try await client.send(
-            TMDBAPI.request(id.path + "/account_states", sessionID: session.id)
+            APIConfiguration.request(id.path + "/account_states", sessionID: session.id)
         )
         return state.watchlist
     }
@@ -38,7 +38,7 @@ struct TMDBWatchlistRepository: WatchlistRepository {
         }
         guard id.kind != .person else { throw AppError.invalidResponse }
         let _: TMDBMutation = try await client.send(
-            TMDBAPI.request("account/\(session.profile.id)/watchlist", method: .post, sessionID: session.id),
+            APIConfiguration.request("account/\(session.profile.id)/watchlist", method: .post, sessionID: session.id),
             body: Body(mediaType: id.kind.rawValue, mediaId: id.value, watchlist: saved)
         )
     }

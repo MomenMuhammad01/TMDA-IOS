@@ -9,7 +9,7 @@ protocol AuthRepository: Sendable {
 }
 
 struct TMDBAuthRepository: AuthRepository {
-    let client: AppClient
+    let client: HTTPClient
     let accounts: any AccountRepository
     let vault: any SessionVault
 
@@ -57,7 +57,7 @@ struct TMDBAuthRepository: AuthRepository {
             let expiresAt: String
         }
 
-        let response: Response = try await client.send(TMDBAPI.request("authentication/guest_session/new"))
+        let response: Response = try await client.send(APIConfiguration.request("authentication/guest_session/new"))
         let normalized = response.expiresAt.replacingOccurrences(of: " UTC", with: "Z")
             .replacingOccurrences(of: " ", with: "T")
         guard let expiry = try? Date(normalized, strategy: .iso8601),
@@ -77,11 +77,11 @@ struct TMDBAuthRepository: AuthRepository {
         struct TokenBody: Encodable, Sendable { let requestToken: String }
         struct Session: Decodable, Sendable { let sessionId: String }
 
-        let token: Token = try await client.send(TMDBAPI.request("authentication/token/new"))
+        let token: Token = try await client.send(APIConfiguration.request("authentication/token/new"))
         let approved: Token
         do {
             approved = try await client.send(
-                TMDBAPI.request("authentication/token/validate_with_login", method: .post),
+                APIConfiguration.request("authentication/token/validate_with_login", method: .post),
                 body: LoginBody(username: username, password: password, requestToken: token.requestToken)
             )
         } catch let error as AppError {
@@ -92,7 +92,7 @@ struct TMDBAuthRepository: AuthRepository {
         }
         try Task.checkCancellation()
         let session: Session = try await client.send(
-            TMDBAPI.request("authentication/session/new", method: .post),
+            APIConfiguration.request("authentication/session/new", method: .post),
             body: TokenBody(requestToken: approved.requestToken)
         )
         return session.sessionId
@@ -101,7 +101,7 @@ struct TMDBAuthRepository: AuthRepository {
     private func revoke(sessionID: String) async throws {
         struct SessionBody: Encodable, Sendable { let sessionId: String }
         let _: TMDBMutation = try await client.send(
-            TMDBAPI.request("authentication/session", method: .delete),
+            APIConfiguration.request("authentication/session", method: .delete),
             body: SessionBody(sessionId: sessionID)
         )
     }

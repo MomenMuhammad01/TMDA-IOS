@@ -9,11 +9,11 @@ protocol TVRepository: Sendable {
 }
 
 struct TMDBTVRepository: TVRepository {
-    let client: AppClient
+    let client: HTTPClient
 
     func shelf(_ shelf: TVShelf, page: Int, language: AppLanguage, refresh: Bool) async throws -> Page<CatalogItem> {
         let response: TMDBPage<TitlePayload> = try await client.send(
-            TMDBAPI.request(shelf.path, query: languageQuery(language, page: page), bypassCache: refresh)
+            APIConfiguration.request(shelf.path, query: languageQuery(language, page: page), bypassCache: refresh)
         )
         return response.map { $0.item(.tv) }
     }
@@ -22,7 +22,7 @@ struct TMDBTVRepository: TVRepository {
         let path = "tv/\(id)"
         let additions = URLQueryItem(name: "append_to_response", value: "credits,videos,reviews,recommendations,similar")
         let response: DetailResponse = try await client.send(
-            TMDBAPI.request(path, query: languageQuery(language) + [additions])
+            APIConfiguration.request(path, query: languageQuery(language) + [additions])
         )
         let content = response.content
         let trailer = content.videos?.results.trailerURL
@@ -30,7 +30,7 @@ struct TMDBTVRepository: TVRepository {
         if language == .arabic && (content.title.overview?.nonBlank == nil || trailer == nil) {
             var query = languageQuery(.english)
             if trailer == nil { query.append(URLQueryItem(name: "append_to_response", value: "videos")) }
-            fallback = try? await client.send(TMDBAPI.request(path, query: query))
+            fallback = try? await client.send(APIConfiguration.request(path, query: query))
         }
         try Task.checkCancellation()
 
@@ -50,13 +50,13 @@ struct TMDBTVRepository: TVRepository {
 
     func related(_ kind: RelatedKind, to id: Int, page: Int, language: AppLanguage, refresh: Bool) async throws -> Page<CatalogItem> {
         let response: TMDBPage<TitlePayload> = try await client.send(
-            TMDBAPI.request("tv/\(id)/" + kind.rawValue, query: languageQuery(language, page: page), bypassCache: refresh)
+            APIConfiguration.request("tv/\(id)/" + kind.rawValue, query: languageQuery(language, page: page), bypassCache: refresh)
         )
         return response.map { $0.item(.tv) }
     }
 
     func season(seriesID: Int, number: Int, language: AppLanguage) async throws -> Season {
-        try await client.send(TMDBAPI.request("tv/\(seriesID)/season/\(number)", query: languageQuery(language)))
+        try await client.send(APIConfiguration.request("tv/\(seriesID)/season/\(number)", query: languageQuery(language)))
     }
 
     func episode(seriesID: Int, season: Int, number: Int, language: AppLanguage) async throws -> Episode {
@@ -78,7 +78,7 @@ struct TMDBTVRepository: TVRepository {
     private func fetchEpisode(seriesID: Int, season: Int, number: Int, language: AppLanguage) async throws -> Episode {
         let path = "tv/\(seriesID)/season/\(season)/episode/\(number)"
         let append = [URLQueryItem(name: "append_to_response", value: "videos")]
-        return try await client.send(TMDBAPI.request(path, query: languageQuery(language) + append))
+        return try await client.send(APIConfiguration.request(path, query: languageQuery(language) + append))
     }
 
     private struct DetailResponse: Decodable, Sendable {

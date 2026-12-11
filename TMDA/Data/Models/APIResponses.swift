@@ -1,5 +1,3 @@
-import Foundation
-
 struct TMDBPage<Value: Decodable & Sendable>: Decodable, Sendable {
     let page: Int
     let results: [Value]
@@ -12,4 +10,9 @@ struct TMDBPage<Value: Decodable & Sendable>: Decodable, Sendable {
 
 struct Results<Value: Decodable & Sendable>: Decodable, Sendable {
     let results: [Value]
+}
+
+struct TMDBMutation: Decodable, Sendable {
+    let success: Bool?
+    let statusCode: Int?
 }

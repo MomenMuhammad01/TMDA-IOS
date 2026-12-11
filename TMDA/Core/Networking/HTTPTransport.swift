@@ -1,10 +1,10 @@
 import Foundation
 
-protocol AppTransport: Sendable {
+protocol HTTPTransport: Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
 }
 
-extension URLSession: AppTransport {
+extension URLSession: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let (data, response) = try await self.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw AppError.invalidResponse }

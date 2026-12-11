@@ -1,6 +1,6 @@
 import Foundation
 
-struct AppRequest: Sendable {
+struct HTTPRequest: Sendable {
     enum Method: String, Sendable {
         case get = "GET"
         case post = "POST"

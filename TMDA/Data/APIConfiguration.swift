@@ -1,11 +1,11 @@
 import Foundation
 
-enum TMDBAPI {
-    static let host = "api.themoviedb.org"
+enum APIConfiguration {
+    private static let host = "api.themoviedb.org"
 
-    static func makeClient(token: String, publicTransport: any AppTransport, privateTransport: any AppTransport) -> AppClient {
+    static func makeClient(token: String, publicTransport: any HTTPTransport, privateTransport: any HTTPTransport) -> HTTPClient {
         let headers = token.nonBlank.map { ["Authorization": "Bearer " + $0] }
-        return AppClient(
+        return HTTPClient(
             baseURL: URL(string: "https://" + host + "/3")!,
             headers: headers,
             convertSnakeCase: true,
@@ -16,25 +16,20 @@ enum TMDBAPI {
     }
 
     static func request(
-        _ path: String, method: AppRequest.Method = .get, query: [URLQueryItem] = [],
+        _ path: String, method: HTTPRequest.Method = .get, query: [URLQueryItem] = [],
         sessionID: String? = nil, bypassCache: Bool = false
-    ) -> AppRequest {
+    ) -> HTTPRequest {
         let sessionQuery = sessionID.map { [URLQueryItem(name: "session_id", value: $0)] } ?? []
-        return AppRequest(
+        return HTTPRequest(
             path, method: method, query: query + sessionQuery,
             isPrivate: sessionID != nil || path.hasPrefix("authentication/"), bypassCache: bypassCache
         )
     }
 
     private static func validate(_ status: Int, _ data: Data) throws {
-        struct Status: Decodable {
-            let success: Bool?
-            let statusCode: Int?
-        }
-
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        let response = try? decoder.decode(Status.self, from: data)
+        let response = try? decoder.decode(TMDBMutation.self, from: data)
         guard !(200..<300).contains(status) || response?.success == false else { return }
 
         switch status {
@@ -50,11 +45,6 @@ enum TMDBAPI {
 func languageQuery(_ language: AppLanguage, page: Int? = nil) -> [URLQueryItem] {
     let query = [URLQueryItem(name: "language", value: language.apiCode)]
     return query + (page.map { [URLQueryItem(name: "page", value: String($0))] } ?? [])
-}
-
-struct TMDBMutation: Decodable, Sendable {
-    let success: Bool?
-    let statusCode: Int?
 }
 
 extension AppError {

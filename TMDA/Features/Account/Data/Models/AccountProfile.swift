@@ -1,5 +1,3 @@
-import Foundation
-
 struct AccountProfile: Decodable, Sendable {
     let id: Int
     let username: String

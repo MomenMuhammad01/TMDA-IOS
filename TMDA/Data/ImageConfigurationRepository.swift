@@ -3,11 +3,11 @@ protocol ImageConfigurationRepository: Sendable {
 }
 
 struct TMDBImageConfigurationRepository: ImageConfigurationRepository {
-    let client: AppClient
+    let client: HTTPClient
 
     func configuration() async throws -> ImageConfiguration {
         struct Response: Decodable, Sendable { let images: ImageConfiguration }
-        let response: Response = try await client.send(TMDBAPI.request("configuration"))
+        let response: Response = try await client.send(APIConfiguration.request("configuration"))
         return response.images
     }
 }
