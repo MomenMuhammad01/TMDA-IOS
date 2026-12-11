@@ -165,7 +165,6 @@ struct WatchlistModelTests {
         defer { defaults.removePersistentDomain(forName: name) }
         await session.restore()
         let watchlist = session.watchlist
-        watchlist.prepareLists(language: .english)
         await watchlist.loadList(.movie, language: .english, session: session)
         let list = watchlist.list(.movie)
         let originalGeneration = list.generation
@@ -200,7 +199,6 @@ struct WatchlistModelTests {
         defer { defaults.removePersistentDomain(forName: name) }
         await session.restore()
         let watchlist = session.watchlist
-        watchlist.prepareLists(language: .english)
         await watchlist.loadList(.movie, language: .english, session: session)
         let list = watchlist.list(.movie)
         let removed = MediaID(kind: .movie, value: 7)

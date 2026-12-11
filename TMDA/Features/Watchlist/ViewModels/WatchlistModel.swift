@@ -36,15 +36,15 @@ final class WatchlistModel {
         kind == .movie ? movies : television
     }
 
-    func prepareLists(language: AppLanguage) {
-        guard listLanguage != language else { return }
-        listLanguage = language
-        movies.reset()
-        television.reset()
-    }
-
     func loadList(_ kind: MediaKind, language: AppLanguage, session: SessionModel, refresh: Bool = false) async {
-        guard listLanguage == language else { return }
+        guard !Task.isCancelled else { return }
+        if listLanguage != language {
+            if listLanguage != nil {
+                movies.reset()
+                television.reset()
+            }
+            listLanguage = language
+        }
         let model = list(kind)
         if refresh {
             await model.start { try await self.page(kind, number: $0, language: language, session: session, refresh: true) }

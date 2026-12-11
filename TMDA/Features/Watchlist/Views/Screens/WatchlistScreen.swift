@@ -59,9 +59,6 @@ private struct WatchlistLibrary: View {
         .scrollIndicators(.hidden)
         .contentMargins(.all, Theater.gutter, for: .scrollContent)
         .refreshable { await watchlist.loadList(kind, language: language, session: session, refresh: true) }
-        .onChange(of: language, initial: true) { _, language in
-            watchlist.prepareLists(language: language)
-        }
         .task(id: list.generation) {
             await watchlist.loadList(kind, language: language, session: session)
         }
