@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="534" viewBox="0 0 1200 534" role="img" aria-labelledby="title desc">
+  <title id="title">TMDA architecture</title>
+  <desc id="desc">AppServices constructs view models and supplies repository implementations and the HTTP client. A catalog request flows from a SwiftUI view through a view model and its repository protocol, a TMDB repository, the HTTP client and transport, and the TMDB API. KeychainStorage, ArtworkStore, and Page are additional Core infrastructure used by their respective workflows, not steps in every request.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0B131D"/><stop offset=".52" stop-color="#12141F"/><stop offset="1" stop-color="#211326"/></linearGradient>
+    <linearGradient id="edge"><stop stop-color="#39DCE4" stop-opacity=".65"/><stop offset="1" stop-color="#E75BA4" stop-opacity=".65"/></linearGradient>
+    <radialGradient id="cyan"><stop stop-color="#35DCE4" stop-opacity=".09"/><stop offset="1" stop-color="#35DCE4" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pink"><stop stop-color="#E75BA4" stop-opacity=".11"/><stop offset="1" stop-color="#E75BA4" stop-opacity="0"/></radialGradient>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L6 3 0 6" fill="none" stroke="#80E5E8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="inject" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L6 3 0 6" fill="none" stroke="#E5A5D0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <clipPath id="clip"><rect x="1" y="1" width="1198" height="532" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)" font-family="Arial, Helvetica, sans-serif">
+    <rect width="1200" height="534" fill="url(#bg)"/>
+    <ellipse cx="180" cy="200" rx="490" ry="370" fill="url(#cyan)"/>
+    <ellipse cx="1080" cy="420" rx="460" ry="380" fill="url(#pink)"/>
+    <text x="36" y="39" fill="#8BEFEF" font-size="14" font-weight="700" letter-spacing="2">FEATURE-FIRST MVVM</text>
+    <text x="36" y="73" fill="#F5F7FC" font-size="29" font-weight="700">Architecture</text>
+    <text x="1164" y="71" fill="#B5C1D2" text-anchor="end" font-size="16">Typical catalog request</text>
+    <!-- Application composition root -->
+    <rect x="350" y="99" width="500" height="72" rx="12" fill="#221E31" stroke="#E75BA4" stroke-opacity=".6"/>
+    <text x="372" y="121" fill="#F3ADDA" font-size="12" font-weight="700" letter-spacing="1.5">APP</text>
+    <text x="600" y="139" text-anchor="middle" fill="#F5F7FC" font-size="22" font-weight="700">AppServices</text>
+    <text x="600" y="158" text-anchor="middle" fill="#BEC8D8" font-size="14">Composition root and model factories</text>
+    <!-- Feature and Core boundaries -->
+    <rect x="32" y="214" width="704" height="160" rx="14" fill="#14222E" fill-opacity=".72" stroke="#39DCE4" stroke-opacity=".36"/>
+    <rect x="750" y="214" width="220" height="160" rx="14" fill="#251F33" fill-opacity=".82" stroke="#E75BA4" stroke-opacity=".48"/>
+    <text x="49" y="239" fill="#8BEFEF" font-size="12" font-weight="700" letter-spacing="1.5">FEATURES</text>
+    <text x="766" y="239" fill="#F3ADDA" font-size="12" font-weight="700" letter-spacing="1.5">CORE</text>
+    <text x="1003" y="239" fill="#B5C1D2" font-size="12" font-weight="700" letter-spacing="1.5">EXTERNAL</text>
+    <!-- Dependency composition -->
+    <g fill="none" stroke="#E5A5D0" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#inject)">
+      <path d="M600 171V194H383V255"/>
+      <path d="M600 171V255"/>
+      <path d="M600 194H860V255"/>
+    </g>
+    <!-- Catalog request -->
+    <g fill="#111B26" stroke="#39DCE4" stroke-opacity=".55">
+      <rect x="48" y="256" width="198" height="96" rx="10"/>
+      <rect x="284" y="256" width="198" height="96" rx="10"/>
+      <rect x="520" y="256" width="200" height="96" rx="10"/>
+    </g>
+    <rect x="764" y="256" width="192" height="96" rx="10" fill="#201A2B" stroke="#E75BA4" stroke-opacity=".6"/>
+    <rect x="994" y="256" width="170" height="96" rx="10" fill="#171C26" stroke="#B5C1D2" stroke-opacity=".5"/>
+    <g fill="none" stroke="#80E5E8" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M246 304H280"/><path d="M482 304H516"/><path d="M720 304H760"/><path d="M956 304H990"/>
+    </g>
+    <g fill="#F5F7FC" text-anchor="middle" font-weight="700" font-size="19">
+      <text x="147" y="288">SwiftUI Views</text>
+      <text x="383" y="288">ViewModels</text>
+      <text x="620" y="288">Repositories</text>
+      <text x="860" y="288">HTTPClient</text>
+      <text x="1079" y="288">TMDB API</text>
+    </g>
+    <g fill="#C4D0DF" text-anchor="middle" font-size="14">
+      <text x="147" y="312">Render state</text><text x="147" y="331">and send actions</text>
+      <text x="383" y="312">Observable state</text><text x="383" y="331">and workflows</text>
+      <text x="620" y="312">Protocol + TMDB</text><text x="620" y="331">implementation</text>
+      <text x="860" y="312">Typed requests</text><text x="860" y="331">and transport</text>
+      <text x="1079" y="312">REST v3</text><text x="1079" y="331">Catalog data</text>
+    </g>
+    <!-- Other Core services are not sequential request steps. -->
+    <text x="36" y="405" fill="#F3ADDA" font-size="12" font-weight="700" letter-spacing="1.5">OTHER CORE INFRASTRUCTURE</text>
+    <g fill="#211A2C" stroke="#E75BA4" stroke-opacity=".36">
+      <rect x="36" y="419" width="357" height="61" rx="10"/>
+      <rect x="421" y="419" width="358" height="61" rx="10"/>
+      <rect x="807" y="419" width="357" height="61" rx="10"/>
+    </g>
+    <g fill="#F5F7FC" text-anchor="middle" font-weight="700" font-size="17">
+      <text x="214.5" y="443">KeychainStorage</text><text x="600" y="443">ArtworkStore</text><text x="985.5" y="443">Page</text>
+    </g>
+    <g fill="#BEC8D8" text-anchor="middle" font-size="13.5">
+      <text x="214.5" y="463">Secure data by service and key</text><text x="600" y="463">Image caching and downsampling</text><text x="985.5" y="463">Provider-independent pagination</text>
+    </g>
+    <path d="M36 507h28" stroke="#80E5E8" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="75" y="512" fill="#B5C1D2" font-size="13">Request flow</text>
+    <path d="M203 507h28" stroke="#E5A5D0" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#inject)"/>
+    <text x="242" y="512" fill="#B5C1D2" font-size="13">Dependency composition</text>
+    <text x="1164" y="512" fill="#B5C1D2" font-size="13" text-anchor="end">Core does not depend on Features.</text>
+  </g>
+  <rect x="1" y="1" width="1198" height="532" rx="22" fill="none" stroke="url(#edge)" stroke-opacity=".7"/>
+</svg>
